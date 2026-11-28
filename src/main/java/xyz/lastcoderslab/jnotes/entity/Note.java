@@ -10,15 +10,28 @@ public class Note implements Comparable<Note>{
         this.number = builder.number;
         this.date = builder.date;
     }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public Integer getNumber() {
+        return number;
+    }
+
+    public LocalDateTime getDate() {
+        return date;
+    }
+
+    public static Builder builder () {
+        return new Builder();
+    }
+
     public static class Builder {
         private String title;
         private Integer number;
         private LocalDateTime date;
-        public Builder(String title, Integer number, LocalDateTime date) {
-            this.title = title;
-            this.number = number;
-            this.date = date;
-        }
+
         public Builder title(String title) {
             this.title = title;
             return this;
@@ -44,5 +57,14 @@ public class Note implements Comparable<Note>{
         if(cmp != 0) return cmp;
 
         return this.date.compareTo(note.date);
+    }
+
+    @Override
+    public String toString() {
+        return "Note{" +
+                "title='" + title + '\'' +
+                ", number=" + number +
+                ", date=" + date +
+                '}';
     }
 }

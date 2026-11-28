@@ -1,10 +1,17 @@
 package xyz.lastcoderslab.jnotes.command;
 
+import xyz.lastcoderslab.jnotes.manager.DataManager;
 import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
 
 public class GenerateCommand implements ICommand{
+    private final DataManager dataManager;
+
+    public GenerateCommand(DataManager dataManager) {
+        this.dataManager = dataManager;
+    }
+
     @Override
     public String getName() {
         return "/generate";
@@ -22,11 +29,9 @@ public class GenerateCommand implements ICommand{
             return;
         }
         if (args[0].matches("\\d+")) {
-
+            dataManager.createNotesArray(Integer.parseInt(args[0]));
             Message.send("Ваш массив:");
-            //Печать сгенерированного массива
-            Message.send("Массив из " + args[0] + " элементов"); //заглушка
-
+            Message.send(dataManager.dataToPrint());
             Message.send("Используйте его для последующих сортировок");
             return;
         }

@@ -1,6 +1,7 @@
 package xyz.lastcoderslab.jnotes;
 
 import xyz.lastcoderslab.jnotes.command.*;
+import xyz.lastcoderslab.jnotes.manager.DataManager;
 import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
@@ -11,13 +12,16 @@ import java.util.Map;
 import java.util.Scanner;
 
 public class Application {
+    private DataManager dataManager;
+
     private Scanner sc;
     private String cmd = "";
     Map<String, ICommand> commands = new LinkedHashMap<>();
 
     public void run(){
-        // Для стратегии
-        commands.put("/generate", new GenerateCommand());
+        dataManager = DataManager.getInstance();
+
+        commands.put("/generate", new GenerateCommand(dataManager));
         commands.put("/load", new LoadCommand());
         commands.put("/save", new SaveCommand());
         commands.put("/sort", new SortCommand());
