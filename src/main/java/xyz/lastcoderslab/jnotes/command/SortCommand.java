@@ -1,8 +1,23 @@
 package xyz.lastcoderslab.jnotes.command;
 
+import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.manager.DataManager;
+import xyz.lastcoderslab.jnotes.sort.MergeSortStrategy;
+import xyz.lastcoderslab.jnotes.sort.QuickSortStrategy;
+import xyz.lastcoderslab.jnotes.sort.SortStrategy;
+import xyz.lastcoderslab.jnotes.util.Message;
+import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
 
-public class SortCommand implements ICommand{
+import java.util.Comparator;
+import java.util.Map;
+
+public class SortCommand implements ICommand {
+    private static final Map<String, SortStrategy> STRATEGIES = Map.of(
+            "merge", new MergeSortStrategy(),
+            "quick", new QuickSortStrategy()
+    );
+
     @Override
     public String getName() {
         return "/sort";
@@ -15,13 +30,32 @@ public class SortCommand implements ICommand{
 
     @Override
     public void execute(String[] args) {
+        if (args.length != 1) {
+            Message.send("Укажите один алгоритм: /sort merge или /sort quick", MessageType.ERROR);
+            return;
+        }
 
+        SortStrategy strategy = STRATEGIES.get(args[0]);
+        if (strategy == null) {
+            Message.send("Неизвестный алгоритм. Доступны merge и quick", MessageType.ERROR);
+            return;
+        }
+
+        DataManager dataManager = DataManager.getInstance();
+        Note[] notes = dataManager.getData();
+        if (notes == null || notes.length == 0) {
+            Message.send("Нет заметок для сортировки. Используйте /generate", MessageType.ERROR);
+            return;
+        }
+
+        strategy.sort(notes, Comparator.naturalOrder());
+        Message.send("Отсортированные заметки:");
+        Message.send(dataManager.dataToPrint());
     }
 
     @Override
     public String help() {
-        String help = TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET +
-                " - Сортрировка";
-        return help;
+        return TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET
+                + TextColor.BLUE + " [merge|quick]" + TextColor.RESET + " - " + getDescription();
     }
 }
