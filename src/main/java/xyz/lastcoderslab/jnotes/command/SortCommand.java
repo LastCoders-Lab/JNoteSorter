@@ -2,24 +2,16 @@ package xyz.lastcoderslab.jnotes.command;
 
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.sort.HeapSortStrategy;
-import xyz.lastcoderslab.jnotes.sort.MergeSortStrategy;
-import xyz.lastcoderslab.jnotes.sort.QuickSortStrategy;
+import xyz.lastcoderslab.jnotes.sort.SortStrategies;
 import xyz.lastcoderslab.jnotes.sort.SortStrategy;
 import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
 
 import java.util.Comparator;
-import java.util.Map;
 
 public class SortCommand implements ICommand {
-    private static final Map<String, SortStrategy> STRATEGIES = Map.of(
-            "merge", new MergeSortStrategy(),
-            "quick", new QuickSortStrategy(),
-            "heap", new HeapSortStrategy()
-    );
-    private static final String ALGORITHMS = "merge|quick|heap";
+    private static final String ALGORITHMS = String.join("|", SortStrategies.available().keySet());
 
     @Override
     public String getName() {
@@ -38,7 +30,7 @@ public class SortCommand implements ICommand {
             return;
         }
 
-        SortStrategy strategy = STRATEGIES.get(args[0]);
+        SortStrategy strategy = SortStrategies.available().get(args[0]);
         if (strategy == null) {
             Message.send("Неизвестный алгоритм. Доступны " + ALGORITHMS.replace("|", ", "), MessageType.ERROR);
             return;
