@@ -31,8 +31,9 @@ public final class BenchmarkCommand implements ICommand {
 
     @Override
     public void execute(String[] args) {
-        if (args.length != 0) {
-            Message.send("Команда /benchmark не принимает аргументы", MessageType.ERROR);
+        boolean evenOnly = args.length == 1 && "even".equals(args[0]);
+        if (args.length != 0 && !evenOnly) {
+            Message.send("Формат команды: " + getName() + " [even]", MessageType.ERROR);
             return;
         }
 
@@ -42,7 +43,12 @@ public final class BenchmarkCommand implements ICommand {
             return;
         }
 
-        List<SortBenchmark.Result> results = benchmark.measure(notes, SortStrategies.available());
+        List<SortBenchmark.Result> results = evenOnly
+                ? benchmark.measureEven(notes, SortStrategies.available())
+                : benchmark.measure(notes, SortStrategies.available());
+        if (evenOnly) {
+            Message.send("Режим even: сортировка по чётным номерам");
+        }
         Message.send("Заметок: " + notes.length + ". Медианы по " + SortBenchmark.SAMPLE_COUNT
                 + " замерам после " + SortBenchmark.WARMUP_ROUNDS + " прогревов.");
         Message.send(String.format("%-10s | %12s | %s", "Алгоритм", "Время, мс", "Выделено в куче, байт"));
@@ -58,6 +64,7 @@ public final class BenchmarkCommand implements ICommand {
 
     @Override
     public String help() {
-        return TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET + " - " + getDescription();
+        return TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET
+                + TextColor.BLUE + " [even]" + TextColor.RESET + " - " + getDescription();
     }
 }
