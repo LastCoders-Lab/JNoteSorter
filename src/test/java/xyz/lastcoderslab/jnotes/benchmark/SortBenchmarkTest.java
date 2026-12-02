@@ -1,0 +1,105 @@
+package xyz.lastcoderslab.jnotes.benchmark;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.sort.SortStrategy;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
+import java.util.stream.LongStream;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SortBenchmarkTest {
+    // каждый запуск получает свой массив с исходным порядком
+    @Test
+    void givesEachRunAFreshCopyWithoutChangingInput() {
+        Note first = note(2);
+        Note second = note(1);
+        Note[] input = {first, second};
+        Note[] expected = {first, second};
+        Set<Note[]> copies = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<String> starts = new ArrayList<>();
+        Map<String, SortStrategy> strategies = new LinkedHashMap<>();
+
+        for (String name : List.of("merge", "quick", "heap")) {
+            strategies.put(name, (notes, order) -> {
+                assertNotSame(input, notes);
+                assertTrue(copies.add(notes));
+                assertArrayEquals(expected, notes);
+                assertTrue(order.compare(first, second) > 0);
+                starts.add(name);
+                notes[0] = second;
+                notes[1] = first;
+            });
+        }
+
+        List<SortBenchmark.Result> results = new SortBenchmark(new AtomicLong()::getAndIncrement, () -> -1)
+                .measure(input, strategies);
+
+        assertArrayEquals(expected, input);
+        assertEquals(strategies.size() * (SortBenchmark.WARMUP_ROUNDS + SortBenchmark.SAMPLE_COUNT), copies.size());
+        assertEquals(List.of("merge", "quick", "heap", "quick", "heap", "merge"), starts.subList(0, 6));
+        assertEquals(List.of("merge", "quick", "heap"),
+                results.stream().map(SortBenchmark.Result::algorithm).toList());
+    }
+
+    // прогревы не попадают в медианы времени и выделений
+    @Test
+    void reportsMedianOfMeasuredRunsOnly() {
+        LongSupplier clock = samplePairs(90, 20, 70, 10, 50, 30, 40);
+        LongSupplier allocationCounter = samplePairs(1024, 0, 64, 512, 16, 512, 8);
+
+        SortBenchmark.Result result = new SortBenchmark(clock, allocationCounter)
+                .measure(new Note[]{note(1)}, Map.of("stub", (notes, order) -> {}))
+                .getFirst();
+
+        assertEquals(40, result.medianNanos());
+        assertEquals(OptionalLong.of(64), result.medianAllocatedBytes());
+    }
+
+    // нулевые выделения отличаются от недоступного счётчика
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 0})
+    void distinguishesUnavailableAllocationCounterFromZero(long reading) {
+        SortBenchmark.Result result = new SortBenchmark(new AtomicLong()::getAndIncrement, () -> reading)
+                .measure(new Note[]{note(1)}, Map.of("stub", (notes, order) -> {}))
+                .getFirst();
+
+        assertEquals(1, result.medianNanos());
+        assertEquals(reading < 0 ? OptionalLong.empty() : OptionalLong.of(0), result.medianAllocatedBytes());
+    }
+
+    private static LongSupplier samplePairs(long... deltas) {
+        LongStream.Builder readings = LongStream.builder();
+        long total = 100;
+        for (long delta : deltas) {
+            readings.add(total);
+            total += delta;
+            readings.add(total);
+        }
+        return readings.build().iterator()::nextLong;
+    }
+
+    private static Note note(int number) {
+        return Note.builder()
+                .title("Банк")
+                .number(number)
+                .date(LocalDateTime.of(2026, 11, 1, 9, 0))
+                .build();
+    }
+}

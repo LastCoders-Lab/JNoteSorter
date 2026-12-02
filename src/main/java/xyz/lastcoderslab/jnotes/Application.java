@@ -25,6 +25,7 @@ public class Application {
         commands.put("/load", new LoadCommand());
         commands.put("/save", new SaveCommand());
         commands.put("/sort", new SortCommand());
+        commands.put("/benchmark", new BenchmarkCommand(dataManager));
         commands.put("/exit", new ExitCommand());
 
         System.out.println(TextColor.ORANGE + "|~~~~~~~~~~~~~~~~~~~~~~~|");
