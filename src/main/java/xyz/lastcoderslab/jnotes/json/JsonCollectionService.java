@@ -1,30 +1,40 @@
 package xyz.lastcoderslab.jnotes.json;
-import com.fasterxml.jackson.core.type.TypeReference;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 public class JsonCollectionService {
     private static final ObjectMapper mapper = new ObjectMapper()
-            .enable(SerializationFeature.INDENT_OUTPUT); // Красивое форматирование JSON с отступами
+            .addMixIn(Note.class, NoteJsonMixin.class)
+            .addMixIn(Note.Builder.class, BuilderJsonMixin.class)
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .enable(SerializationFeature.INDENT_OUTPUT);
 
-    public static Note[] readFromFile(String filePath) {
-        File file = new File(filePath);
-
-        try {
-            return mapper.readValue(file, Note[].class);
-        } catch (IOException e) {
-            System.err.println("Ошибка чтения JSON: " + e.getMessage());
+    public static Note[] readFromFile(String filePath) throws IOException {
+        Note[] notes = mapper.readValue(new File(filePath), Note[].class);
+        if (notes == null) {
+            throw new IOException("Ожидался JSON-массив заметок");
         }
-        return new Note[0];
+
+        for (int index = 0; index < notes.length; index++) {
+            Note note = notes[index];
+            if (note == null || note.getTitle() == null || note.getTitle().isBlank()
+                    || note.getNumber() == null || note.getDate() == null) {
+                throw new IOException("Заметка [" + index + "] должна содержать название, номер и дату");
+            }
+        }
+        return notes;
     }
 
     public static void writeToFile(String filePath, Note[] notes) {
@@ -33,5 +43,13 @@ public class JsonCollectionService {
         } catch (IOException e) {
             System.err.println("Ошибка записи JSON: " + e.getMessage());
         }
+    }
+
+    @JsonDeserialize(builder = Note.Builder.class)
+    private abstract static class NoteJsonMixin {
+    }
+
+    @JsonPOJOBuilder(withPrefix = "")
+    private abstract static class BuilderJsonMixin {
     }
 }

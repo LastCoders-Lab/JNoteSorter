@@ -1,4 +1,6 @@
 package xyz.lastcoderslab.jnotes.command;
+
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -37,11 +39,15 @@ public class LoadCommand implements ICommand{
         }
 
         DataManager dataManager = DataManager.getInstance();
-        Note[] notes = JsonCollectionService.readFromFile(pathString);
-        Message.send("Загружен массив:\n");
-        Message.send(dataManager.dataToPrint());
-        Message.send("Используйте его для последующих сортировок");
-        return;
+        try {
+            Note[] notes = JsonCollectionService.readFromFile(pathString);
+            dataManager.setData(notes);
+            Message.send("Загружен массив:");
+            Message.send(dataManager.dataToPrint());
+            Message.send("Используйте его для последующих сортировок");
+        } catch (IOException e) {
+            Message.send("Ошибка чтения JSON: " + e.getMessage(), MessageType.ERROR);
+        }
     }
 
     @Override
