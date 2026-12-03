@@ -1,5 +1,11 @@
 package xyz.lastcoderslab.jnotes.command;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
+import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.json.JsonCollectionService;
+import xyz.lastcoderslab.jnotes.manager.DataManager;
 import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
@@ -22,8 +28,18 @@ public class LoadCommand implements ICommand{
             Message.send("Не хватает аргументов", MessageType.ERROR);
             return;
         }
-        // ToDo
+
+        String pathString = args[0];
+        Path path = Paths.get(pathString);
+        if (!Files.exists(path) || !Files.isRegularFile(path)) {
+            Message.send("Некорректный путь");
+            return;
+        }
+
+        DataManager dataManager = DataManager.getInstance();
+        Note[] notes = JsonCollectionService.readFromFile(pathString);
         Message.send("Загружен массив:\n");
+        Message.send(dataManager.dataToPrint());
         Message.send("Используйте его для последующих сортировок");
         return;
     }
