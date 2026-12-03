@@ -26,6 +26,7 @@ public class Application {
         commands.put("/save", new SaveCommand());
         commands.put("/sort", new SortCommand());
         commands.put("/benchmark", new BenchmarkCommand(dataManager));
+        commands.put("/manual", new ManualInputCommand(dataManager));
         commands.put("/count", new CountCommand(dataManager));
         commands.put("/exit", new ExitCommand());
 
