@@ -133,6 +133,18 @@ class SortBenchmarkTest {
         assertEquals(reading < 0 ? OptionalLong.empty() : OptionalLong.of(0), result.medianAllocatedBytes());
     }
 
+    // при сбросе счётчика во время одного замера остаётся только медиана времени
+    @Test
+    void omitsMemoryIfTheCounterDropsDuringASample() {
+        LongSupplier bytes = samplePairs(100, 100, -1, 100, 100, 100, 100);
+        SortBenchmark.Result result = new SortBenchmark(new AtomicLong()::getAndIncrement, bytes)
+                .measure(new Note[]{note(1)}, Map.of("stub", (notes, order) -> {}))
+                .getFirst();
+
+        assertEquals(1, result.medianNanos());
+        assertEquals(OptionalLong.empty(), result.medianAllocatedBytes());
+    }
+
     private static LongSupplier samplePairs(long... deltas) {
         LongStream.Builder readings = LongStream.builder();
         long total = 100;

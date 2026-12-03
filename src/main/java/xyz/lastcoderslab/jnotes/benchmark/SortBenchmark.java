@@ -50,7 +50,6 @@ public final class SortBenchmark {
             int sample = round - WARMUP_ROUNDS;
 
             for (int offset = 0; offset < trials.size(); offset++) {
-                // меняем порядок запуска, чтобы один алгоритм не был всегда первым
                 Trial trial = trials.get((round + offset) % trials.size());
                 Note[] working = snapshot.clone();
 
@@ -89,7 +88,6 @@ public final class SortBenchmark {
     }
 
     private static long median(long[] samples) {
-        // упорядочиваем небольшую выборку вручную
         for (int index = 1; index < samples.length; index++) {
             long value = samples[index];
             int position = index;

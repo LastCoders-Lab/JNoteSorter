@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.search;
+package xyz.lastcoderslab.jnotes.count;
 
 import xyz.lastcoderslab.jnotes.entity.Note;
 

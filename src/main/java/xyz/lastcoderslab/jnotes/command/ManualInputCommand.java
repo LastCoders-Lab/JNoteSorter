@@ -9,6 +9,8 @@ import xyz.lastcoderslab.jnotes.util.TextColor;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -16,7 +18,8 @@ import java.util.Scanner;
 public class ManualInputCommand implements ICommand {
     private final DataManager dataManager;
     private final Scanner scanner = new Scanner(System.in); // свой Scanner
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm[:ss]")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     public ManualInputCommand(DataManager dataManager) {
         this.dataManager = dataManager;
@@ -96,8 +99,13 @@ public class ManualInputCommand implements ICommand {
 
     private LocalDateTime readDate() {
         while (true) {
-            Message.send("Введите дату в формате yyyy-MM-dd HH:mm (например, 2023-10-05 14:30):");
+            Message.send("Введите дату и время в формате yyyy-MM-dd HH:mm:ss (секунды можно опустить). "
+                    + "Нажмите Enter на пустой строке, чтобы использовать текущие дату и время.");
             String input = scanner.nextLine().trim();
+            if (input.isBlank()) {
+                return LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+            }
+
             try {
                 return LocalDateTime.parse(input, DATE_FORMAT);
             } catch (DateTimeParseException e) {

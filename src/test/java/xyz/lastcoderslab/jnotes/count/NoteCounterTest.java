@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.search;
+package xyz.lastcoderslab.jnotes.count;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,9 +12,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class NoteCounterTest {
     private static final LocalDateTime DATE = LocalDateTime.of(2026, 12, 3, 10, 0);
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void rejectsNonPositiveWorkerCounts(int parallelism) {
+        assertThrows(IllegalArgumentException.class, () -> new NoteCounter(parallelism));
+    }
+
+    @Test
+    void requiresASampleEvenWhenTheArrayIsEmpty() {
+        NoteCounter counter = new NoteCounter(1);
+        assertThrows(NullPointerException.class, () -> counter.count(new Note[0], null));
+    }
 
     // считает совпадения на границах участков и сохраняет порядок массива
     @ParameterizedTest(name = "Число потоков: {0}")

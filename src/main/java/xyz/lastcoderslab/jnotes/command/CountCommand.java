@@ -1,8 +1,8 @@
 package xyz.lastcoderslab.jnotes.command;
 
+import xyz.lastcoderslab.jnotes.count.NoteCounter;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.search.NoteCounter;
 import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
@@ -10,11 +10,21 @@ import xyz.lastcoderslab.jnotes.util.TextColor;
 import java.util.concurrent.ExecutionException;
 
 public final class CountCommand implements ICommand {
+    @FunctionalInterface
+    interface Counter {
+        int count(Note[] notes, Note sample) throws InterruptedException, ExecutionException;
+    }
+
     private final DataManager dataManager;
-    private final NoteCounter counter = new NoteCounter();
+    private final Counter counter;
 
     public CountCommand(DataManager dataManager) {
+        this(dataManager, new NoteCounter()::count);
+    }
+
+    CountCommand(DataManager dataManager, Counter counter) {
         this.dataManager = dataManager;
+        this.counter = counter;
     }
 
     @Override
