@@ -1,6 +1,6 @@
 package xyz.lastcoderslab.jnotes.entity;
 import java.time.LocalDateTime;
-import java.util.Date;
+import java.util.Objects;
 public class Note implements Comparable<Note>{
     private String title;
     private Integer number;
@@ -57,6 +57,26 @@ public class Note implements Comparable<Note>{
         if(cmp != 0) return cmp;
 
         return this.date.compareTo(note.date);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (other == null || getClass() != other.getClass()) {
+            return false;
+        }
+
+        Note note = (Note) other;
+        return Objects.equals(title, note.title)
+                && Objects.equals(number, note.number)
+                && Objects.equals(date, note.date);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(title, number, date);
     }
 
     @Override

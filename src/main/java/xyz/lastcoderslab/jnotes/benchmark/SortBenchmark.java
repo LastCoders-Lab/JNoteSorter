@@ -1,7 +1,9 @@
 package xyz.lastcoderslab.jnotes.benchmark;
 
 import com.sun.management.ThreadMXBean;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.sort.EvenNumberSorter;
 import xyz.lastcoderslab.jnotes.sort.SortStrategy;
 
 import java.lang.management.ManagementFactory;
@@ -10,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 
 public final class SortBenchmark {
@@ -31,7 +34,24 @@ public final class SortBenchmark {
     }
 
     public List<Result> measure(Note[] notes, Map<String, SortStrategy> strategies) {
-        Note[] snapshot = notes.clone();
+        return measure(NoteList.wrap(notes), strategies);
+    }
+
+    public List<Result> measure(NoteList notes, Map<String, SortStrategy> strategies) {
+        return measure(notes, strategies, (working, strategy) -> strategy.sort(working, ORDER));
+    }
+
+    public List<Result> measureEven(Note[] notes, Map<String, SortStrategy> strategies) {
+        return measureEven(NoteList.wrap(notes), strategies);
+    }
+
+    public List<Result> measureEven(NoteList notes, Map<String, SortStrategy> strategies) {
+        return measure(notes, strategies, EvenNumberSorter::sort);
+    }
+
+    private List<Result> measure(NoteList notes, Map<String, SortStrategy> strategies,
+                                 BiConsumer<NoteList, SortStrategy> operation) {
+        NoteList snapshot = notes.copy();
         List<Trial> trials = new ArrayList<>();
         strategies.forEach((name, strategy) -> trials.add(new Trial(name, strategy)));
 
@@ -39,14 +59,13 @@ public final class SortBenchmark {
             int sample = round - WARMUP_ROUNDS;
 
             for (int offset = 0; offset < trials.size(); offset++) {
-                // меняем порядок запуска, чтобы один алгоритм не был всегда первым
                 Trial trial = trials.get((round + offset) % trials.size());
-                Note[] working = snapshot.clone();
+                NoteList working = snapshot.copy();
 
                 if (sample < 0) {
-                    trial.strategy().sort(working, ORDER);
+                    operation.accept(working, trial.strategy());
                 } else {
-                    measureSort(trial, working, sample);
+                    measureSort(trial, working, sample, operation);
                 }
             }
         }
@@ -54,11 +73,11 @@ public final class SortBenchmark {
         return trials.stream().map(Trial::result).toList();
     }
 
-    private void measureSort(Trial trial, Note[] notes, int sample) {
+    private void measureSort(Trial trial, NoteList notes, int sample, BiConsumer<NoteList, SortStrategy> operation) {
         long bytesBefore = allocatedBytes.getAsLong();
         long startedAt = nanoTime.getAsLong();
 
-        trial.strategy().sort(notes, ORDER);
+        operation.accept(notes, trial.strategy());
 
         long elapsed = nanoTime.getAsLong() - startedAt;
         long bytesAfter = allocatedBytes.getAsLong();
@@ -78,7 +97,6 @@ public final class SortBenchmark {
     }
 
     private static long median(long[] samples) {
-        // упорядочиваем небольшую выборку вручную
         for (int index = 1; index < samples.length; index++) {
             long value = samples[index];
             int position = index;

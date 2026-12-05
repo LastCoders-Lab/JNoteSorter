@@ -1,7 +1,8 @@
 package xyz.lastcoderslab.jnotes.command;
 
-import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
+import xyz.lastcoderslab.jnotes.sort.EvenNumberSorter;
 import xyz.lastcoderslab.jnotes.sort.SortStrategies;
 import xyz.lastcoderslab.jnotes.sort.SortStrategy;
 import xyz.lastcoderslab.jnotes.util.Message;
@@ -12,6 +13,8 @@ import java.util.Comparator;
 
 public class SortCommand implements ICommand {
     private static final String ALGORITHMS = String.join("|", SortStrategies.available().keySet());
+    private static final String EVEN_MODE = "even";
+    private static final String USAGE = " [" + ALGORITHMS + "] [" + EVEN_MODE + "]";
 
     @Override
     public String getName() {
@@ -25,8 +28,9 @@ public class SortCommand implements ICommand {
 
     @Override
     public void execute(String[] args) {
-        if (args.length != 1) {
-            Message.send("Укажите один алгоритм: /sort [" + ALGORITHMS + "]", MessageType.ERROR);
+        boolean evenOnly = args.length == 2;
+        if (args.length == 0 || args.length > 2 || (evenOnly && !EVEN_MODE.equals(args[1]))) {
+            Message.send("Формат команды: " + getName() + USAGE, MessageType.ERROR);
             return;
         }
 
@@ -37,13 +41,17 @@ public class SortCommand implements ICommand {
         }
 
         DataManager dataManager = DataManager.getInstance();
-        Note[] notes = dataManager.getData();
-        if (notes == null || notes.length == 0) {
+        NoteList notes = dataManager.getNotes();
+        if (notes == null || notes.isEmpty()) {
             Message.send("Нет заметок для сортировки. Используйте /generate", MessageType.ERROR);
             return;
         }
 
-        strategy.sort(notes, Comparator.naturalOrder());
+        if (evenOnly) {
+            EvenNumberSorter.sort(notes, strategy);
+        } else {
+            strategy.sort(notes, Comparator.naturalOrder());
+        }
         Message.send("Отсортированные заметки:");
         Message.send(dataManager.dataToPrint());
     }
@@ -51,6 +59,7 @@ public class SortCommand implements ICommand {
     @Override
     public String help() {
         return TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET
-                + TextColor.BLUE + " [" + ALGORITHMS + "]" + TextColor.RESET + " - " + getDescription();
+                + TextColor.BLUE + USAGE + TextColor.RESET + " - " + getDescription()
+                + " (even — только чётные номера)";
     }
 }
