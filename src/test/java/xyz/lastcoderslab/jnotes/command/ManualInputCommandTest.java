@@ -8,8 +8,9 @@ import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,7 +24,7 @@ class ManualInputCommandTest extends ConsoleTestSupport {
         new ManualInputCommand(dataManager).execute(new String[0]);
 
         LocalDateTime after = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
-        LocalDateTime saved = dataManager.getData()[0].getDate();
+        LocalDateTime saved = dataManager.getNotes().get(0).getDate();
         assertTrue(!saved.isBefore(before) && !saved.isAfter(after), "Сохранённая дата: " + saved);
         assertEquals(0, saved.getNano());
     }
@@ -37,7 +38,7 @@ class ManualInputCommandTest extends ConsoleTestSupport {
         new ManualInputCommand(dataManager).execute(new String[0]);
 
         assertTrue(output().contains("Неверный формат даты"));
-        assertEquals(LocalDateTime.of(2024, 2, 29, 23, 59, 45), dataManager.getData()[0].getDate());
+        assertEquals(LocalDateTime.of(2024, 2, 29, 23, 59, 45), dataManager.getNotes().get(0).getDate());
     }
 
     @Test
@@ -50,7 +51,7 @@ class ManualInputCommandTest extends ConsoleTestSupport {
 
         Note expected = Note.builder().title("Shopping").number(-7)
                 .date(LocalDateTime.of(2024, 2, 29, 9, 5)).build();
-        assertArrayEquals(new Note[]{expected}, dataManager.getData());
+        assertEquals(List.of(expected), dataManager.getNotes());
         String messages = output();
         assertTrue(messages.contains("Введите целое положительное число"));
         assertTrue(messages.contains("Число должно быть в диапазоне от 1 до 10"));
@@ -63,20 +64,20 @@ class ManualInputCommandTest extends ConsoleTestSupport {
     @Test
     void acceptsTenNotesAndKeepsTheirInputOrder() {
         StringBuilder dialog = new StringBuilder("10\n");
-        Note[] expected = new Note[10];
-        for (int i = 0; i < expected.length; i++) {
+        List<Note> expected = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
             String title = "item " + i;
             int number = 9 - i;
             dialog.append(title).append('\n').append(number).append("\n2025-01-02 18:30\n");
-            expected[i] = Note.builder().title(title).number(number)
-                    .date(LocalDateTime.of(2025, 1, 2, 18, 30)).build();
+            expected.add(Note.builder().title(title).number(number)
+                    .date(LocalDateTime.of(2025, 1, 2, 18, 30)).build());
         }
-        dataManager.setData(new Note[]{expected[9]});
+        dataManager.fillNotes(1, index -> expected.get(9));
         input(dialog.toString());
 
         new ManualInputCommand(dataManager).execute(new String[0]);
 
-        assertArrayEquals(expected, dataManager.getData());
+        assertEquals(expected, dataManager.getNotes());
         assertTrue(output().contains("Введите данные для заметки #10"));
     }
 }

@@ -1,5 +1,6 @@
 package xyz.lastcoderslab.jnotes.count;
 
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.ArrayList;
@@ -26,14 +27,19 @@ public final class NoteCounter {
     }
 
     public int count(Note[] notes, Note sample) throws InterruptedException, ExecutionException {
+        return count(NoteList.wrap(notes), sample);
+    }
+
+    public int count(List<Note> notes, Note sample) throws InterruptedException, ExecutionException {
         Objects.requireNonNull(sample, "sample");
-        int workers = Math.min(notes.length, parallelism);
+        int size = notes.size();
+        int workers = Math.min(size, parallelism);
         if (workers < 2) {
-            return countRange(notes, sample, 0, notes.length);
+            return countRange(notes, sample, 0, size);
         }
 
-        int chunkSize = notes.length / workers;
-        int remainder = notes.length % workers;
+        int chunkSize = size / workers;
+        int remainder = size % workers;
         List<Callable<Integer>> tasks = new ArrayList<>(workers);
         int nextStart = 0;
 
@@ -53,10 +59,10 @@ public final class NoteCounter {
         }
     }
 
-    private int countRange(Note[] notes, Note sample, int start, int end) {
+    private int countRange(List<Note> notes, Note sample, int start, int end) {
         int matches = 0;
         for (int index = start; index < end; index++) {
-            if (sample.equals(notes[index])) {
+            if (sample.equals(notes.get(index))) {
                 matches++;
             }
         }

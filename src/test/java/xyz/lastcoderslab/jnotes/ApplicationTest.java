@@ -1,7 +1,6 @@
 package xyz.lastcoderslab.jnotes;
 
 import org.junit.jupiter.api.Test;
-import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -11,7 +10,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,8 +43,8 @@ class ApplicationTest extends ConsoleTestSupport {
         assertEquals(2, text.lines().filter(line -> line.contains("ERROR:")).count());
         assertTrue(text.contains("Вхождений заметки [0]: 2"));
         assertTrue(text.contains("Bye!"));
-        assertArrayEquals(new Note[]{note("Two", 2), note("Odd", 5), note("Two", 2), note("Eight", 8)},
-                dataManager.getData());
+        assertEquals(List.of(note("Two", 2), note("Odd", 5), note("Two", 2), note("Eight", 8)),
+                dataManager.getNotes());
     }
 
     // в интерактивной консоли каждое нажатие Enter передаёт очередную строку

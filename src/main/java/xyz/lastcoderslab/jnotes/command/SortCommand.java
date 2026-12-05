@@ -1,6 +1,6 @@
 package xyz.lastcoderslab.jnotes.command;
 
-import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
 import xyz.lastcoderslab.jnotes.sort.EvenNumberSorter;
 import xyz.lastcoderslab.jnotes.sort.SortStrategies;
@@ -41,8 +41,8 @@ public class SortCommand implements ICommand {
         }
 
         DataManager dataManager = DataManager.getInstance();
-        Note[] notes = dataManager.getData();
-        if (notes == null || notes.length == 0) {
+        NoteList notes = dataManager.getNotes();
+        if (notes == null || notes.isEmpty()) {
             Message.send("Нет заметок для сортировки. Используйте /generate", MessageType.ERROR);
             return;
         }

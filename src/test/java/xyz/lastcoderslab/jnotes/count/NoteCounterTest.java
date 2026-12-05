@@ -3,6 +3,7 @@ package xyz.lastcoderslab.jnotes.count;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;
@@ -24,12 +25,12 @@ class NoteCounterTest {
     }
 
     @Test
-    void requiresASampleEvenWhenTheArrayIsEmpty() {
+    void requiresASampleEvenWhenTheListIsEmpty() {
         NoteCounter counter = new NoteCounter(1);
-        assertThrows(NullPointerException.class, () -> counter.count(new Note[0], null));
+        assertThrows(NullPointerException.class, () -> counter.count(NoteList.withSize(0), null));
     }
 
-    // считает совпадения на границах участков и сохраняет порядок массива
+    // считает совпадения на границах участков и сохраняет порядок списка
     @ParameterizedTest(name = "Число потоков: {0}")
     @ValueSource(ints = {2, 3, 20})
     void countsDuplicatesAcrossRanges(int parallelism) throws InterruptedException, ExecutionException {
@@ -37,16 +38,16 @@ class NoteCounterTest {
         Note differentTitle = note("Отчёт", 7, DATE);
         Note differentNumber = note("План", 8, DATE);
         Note differentDate = note("План", 7, DATE.plusNanos(1));
-        Note[] notes = {
+        NoteList notes = NoteList.wrap(new Note[]{
                 sample, differentTitle, differentNumber, note("План", 7, DATE),
                 note("План", 7, DATE), differentDate, differentTitle, note("План", 7, DATE),
                 differentNumber, note("План", 7, DATE)
-        };
-        Note[] before = notes.clone();
+        });
+        NoteList before = notes.copy();
 
         assertEquals(5, new NoteCounter(parallelism).count(notes, sample));
-        for (int index = 0; index < notes.length; index++) {
-            assertSame(before[index], notes[index]);
+        for (int index = 0; index < notes.size(); index++) {
+            assertSame(before.get(index), notes.get(index));
         }
     }
 
@@ -70,26 +71,27 @@ class NoteCounterTest {
 
         assertEquals(sample.hashCode(), other.hashCode());
         assertNotEquals(sample, other);
-        assertEquals(1, new NoteCounter(2).count(new Note[]{sample, other}, sample));
+        NoteList notes = NoteList.wrap(new Note[]{sample, other});
+        assertEquals(1, new NoteCounter(2).count(notes, sample));
     }
 
-    // возвращает ноль, если образца нет в массиве
+    // возвращает ноль, если образца нет в списке
     @Test
     void returnsZeroWhenNoteIsAbsent() throws InterruptedException, ExecutionException {
         Note sample = note("План", 7, DATE);
-        Note[] notes = {note("План", 8, DATE), note("План", 7, DATE.plusDays(1))};
+        NoteList notes = NoteList.wrap(new Note[]{note("План", 8, DATE), note("План", 7, DATE.plusDays(1))});
 
         assertEquals(0, new NoteCounter(2).count(notes, sample));
     }
 
-    // обрабатывает пустой массив и массив из одной заметки
+    // проверяет списки из нуля и одной заметки
     @Test
-    void handlesEmptyAndSingletonArrays() throws InterruptedException, ExecutionException {
+    void handlesEmptyAndSingletonLists() throws InterruptedException, ExecutionException {
         Note sample = note("План", 7, DATE);
         NoteCounter counter = new NoteCounter(3);
 
-        assertEquals(0, counter.count(new Note[0], sample));
-        assertEquals(1, counter.count(new Note[]{note("План", 7, DATE)}, sample));
+        assertEquals(0, counter.count(NoteList.withSize(0), sample));
+        assertEquals(1, counter.count(NoteList.generate(1, index -> note("План", 7, DATE)), sample));
     }
 
     private static Note note(String title, int number, LocalDateTime date) {

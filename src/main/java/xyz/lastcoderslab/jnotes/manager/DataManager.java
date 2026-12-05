@@ -1,14 +1,17 @@
 package xyz.lastcoderslab.jnotes.manager;
 
 import net.datafaker.Faker;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntFunction;
 
 public class DataManager {
-    private Note[] data;
+    private NoteList notes;
 
     private static DataManager instance = null;
 
@@ -23,48 +26,59 @@ public class DataManager {
 
     public Note[] createNotesArray(int size) {
         Faker faker = new Faker(new Locale("ru"));
-        Note[] notesArray = new Note[size];
-        for(int i = 0; i < size; i++) {
+        fillNotes(size, index -> {
             String title = faker.commerce().productName();
             title = title.substring(0, 1).toUpperCase() + title.substring(1);
             LocalDateTime date = faker.timeAndDate().past(30, TimeUnit.DAYS).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
-            notesArray[i] = Note.builder()
+            return Note.builder()
                     .title(title)
                     .date(date)
-                    .number(i)
+                    .number(index)
                     .build();
-        }
-        setData(notesArray);
-        return notesArray;
+        });
+        return notes.backingArray();
+    }
+
+    public void fillNotes(int size, IntFunction<Note> noteAt) {
+        notes = NoteList.generate(size, noteAt);
+    }
+
+    public NoteList getNotes() {
+        return notes;
     }
 
 
     public Note[] getData() {
-        return data;
+        return notes == null ? null : notes.backingArray();
     }
 
     public void setData(Note[] data) {
-        this.data = data;
+        notes = data == null ? null : NoteList.wrap(data);
     }
 
     public static String dataToPrint(Note[] data) {
-        if (data == null || data.length == 0) {
+        return previewNotes(data == null ? null : NoteList.wrap(data));
+    }
+
+    private static String previewNotes(List<Note> data) {
+        if (data == null || data.isEmpty()) {
             return "Массив пуст";
         }
 
         StringBuilder sb = new StringBuilder();
 
-        if (data.length <= 10) {
-            for (int i = 0; i < data.length; i++) {
-                sb.append("[").append(i).append("] ").append(data[i]).append("\n");
+        int size = data.size();
+        if (size <= 10) {
+            for (int i = 0; i < size; i++) {
+                sb.append("[").append(i).append("] ").append(data.get(i)).append("\n");
             }
         } else {
             for (int i = 0; i < 5; i++) {
-                sb.append("[").append(i).append("] ").append(data[i]).append("\n");
+                sb.append("[").append(i).append("] ").append(data.get(i)).append("\n");
             }
             sb.append("...\n");
-            for (int i = data.length - 3; i < data.length; i++) {
-                sb.append("[").append(i).append("] ").append(data[i]).append("\n");
+            for (int i = size - 3; i < size; i++) {
+                sb.append("[").append(i).append("] ").append(data.get(i)).append("\n");
             }
         }
 
@@ -72,20 +86,24 @@ public class DataManager {
     }
 
     public String dataToPrint() {
-        return dataToPrint(data);
+        return previewNotes(notes);
     }
 
     public static String dataToPrintFull(Note[] data) {
-        if (data == null || data.length == 0) {
+        return printAllNotes(data == null ? null : NoteList.wrap(data));
+    }
+
+    private static String printAllNotes(List<Note> data) {
+        if (data == null || data.isEmpty()) {
             return "";
         }
 
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < data.length; i++) {
+        for (int i = 0; i < data.size(); i++) {
             sb.append("[")
                     .append(i)
                     .append("] ")
-                    .append(data[i])
+                    .append(data.get(i))
                     .append("\n");
         }
 
@@ -93,6 +111,6 @@ public class DataManager {
     }
 
     public String dataToPrintFull() {
-        return dataToPrintFull(data);
+        return printAllNotes(notes);
     }
 }

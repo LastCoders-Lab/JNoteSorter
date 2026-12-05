@@ -1,8 +1,10 @@
 package xyz.lastcoderslab.jnotes.sort;
 
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.Comparator;
+import java.util.List;
 
 public final class EvenNumberSorter {
     private static final Comparator<Note> BY_NUMBER = Comparator.comparingInt(Note::getNumber);
@@ -11,9 +13,14 @@ public final class EvenNumberSorter {
     }
 
     public static void sort(Note[] notes, SortStrategy strategy) {
+        sort(NoteList.wrap(notes), strategy);
+    }
+
+    public static void sort(List<Note> notes, SortStrategy strategy) {
+        int size = notes.size();
         int evenCount = 0;
-        for (Note note : notes) {
-            if (isEven(note)) {
+        for (int index = 0; index < size; index++) {
+            if (isEven(notes.get(index))) {
                 evenCount++;
             }
         }
@@ -22,11 +29,12 @@ public final class EvenNumberSorter {
             return;
         }
 
-        Note[] evenNotes = new Note[evenCount];
+        NoteList evenNotes = NoteList.withSize(evenCount);
         int position = 0;
-        for (Note note : notes) {
+        for (int index = 0; index < size; index++) {
+            Note note = notes.get(index);
             if (isEven(note)) {
-                evenNotes[position++] = note;
+                evenNotes.set(position++, note);
             }
         }
 
@@ -34,9 +42,9 @@ public final class EvenNumberSorter {
 
 
         position = 0;
-        for (int index = 0; index < notes.length; index++) {
-            if (isEven(notes[index])) {
-                notes[index] = evenNotes[position++];
+        for (int index = 0; index < size; index++) {
+            if (isEven(notes.get(index))) {
+                notes.set(index, evenNotes.get(position++));
             }
         }
     }

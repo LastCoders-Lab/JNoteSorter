@@ -5,9 +5,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,10 +26,12 @@ class SortCommandTest extends ConsoleTestSupport {
         Note second = note("Архив", 8);
         Note first = note("Архив", 3);
         dataManager.setData(new Note[]{last, second, first});
+        NoteList stored = dataManager.getNotes();
 
         command.execute(new String[]{algorithm});
 
-        assertArrayEquals(new Note[]{first, second, last}, dataManager.getData());
+        assertSame(stored, dataManager.getNotes());
+        assertEquals(List.of(first, second, last), stored);
         assertTrue(output().contains("Отсортированные заметки:"));
         assertTrue(output().contains("[0] " + first));
         assertTrue(output().contains("[2] " + last));
@@ -39,11 +45,13 @@ class SortCommandTest extends ConsoleTestSupport {
         Note odd = note("Банк", 5);
         Note two = note("Январь", 2);
         dataManager.setData(new Note[]{eight, odd, two});
+        NoteList stored = dataManager.getNotes();
 
         command.execute(new String[]{algorithm, "even"});
 
-        assertArrayEquals(new Note[]{two, odd, eight}, dataManager.getData());
-        assertSame(odd, dataManager.getData()[1]);
+        assertSame(stored, dataManager.getNotes());
+        assertEquals(List.of(two, odd, eight), stored);
+        assertSame(odd, stored.get(1));
         assertTrue(output().contains("[0] " + two));
     }
 

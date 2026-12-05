@@ -2,6 +2,7 @@ package xyz.lastcoderslab.jnotes.manager;
 
 import org.junit.jupiter.api.Test;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DataManagerTest extends ConsoleTestSupport {
     @Test
@@ -19,12 +21,30 @@ class DataManagerTest extends ConsoleTestSupport {
 
         assertSame(dataManager, DataManager.getInstance());
         assertSame(generated, DataManager.getInstance().getData());
+        assertSame(generated, dataManager.getNotes().backingArray());
         assertEquals(4, generated.length);
         for (int i = 0; i < generated.length; i++) {
             assertEquals(i, generated[i].getNumber());
             assertFalse(generated[i].getTitle().isBlank());
             assertNotNull(generated[i].getDate());
         }
+    }
+
+    @Test
+    void keepsCurrentListIfFillingFailsPartwayThrough() {
+        Note previous = note("План", 1);
+        dataManager.fillNotes(1, index -> previous);
+        NoteList existing = dataManager.getNotes();
+
+        assertThrows(IllegalArgumentException.class, () -> dataManager.fillNotes(2, index -> {
+            if (index == 1) {
+                throw new IllegalArgumentException("Некорректная заметка");
+            }
+            return note("Архив", 2);
+        }));
+
+        assertSame(existing, dataManager.getNotes());
+        assertSame(previous, existing.get(0));
     }
 
     @Test

@@ -11,8 +11,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Scanner;
 
 public class ManualInputCommand implements ICommand {
@@ -38,25 +36,19 @@ public class ManualInputCommand implements ICommand {
     @Override
     public void execute(String[] args) {
         int size = readSize();
-        List<Note> notes = new ArrayList<>();
-        for (int i = 0; i < size; i++) {
-            Message.send("Введите данные для заметки #" + (i + 1));
-            String title = readTitle();
-            int number = readNumber();
-            LocalDateTime date = readDate();
-            Note note = Note.builder()
-                    .title(title)
-                    .number(number)
-                    .date(date)
-                    .build();
-            notes.add(note);
-        }
-        // Используем стрим для преобразования в массив (доп. задание 3)
-        Note[] notesArray = notes.stream().toArray(Note[]::new);
-        dataManager.setData(notesArray);
+        dataManager.fillNotes(size, this::readNote);
         Message.send("Ваш массив:");
         Message.send(dataManager.dataToPrint());
         Message.send("Используйте его для последующих сортировок");
+    }
+
+    private Note readNote(int index) {
+        Message.send("Введите данные для заметки #" + (index + 1));
+        return Note.builder()
+                .title(readTitle())
+                .number(readNumber())
+                .date(readDate())
+                .build();
     }
 
     private int readSize() {

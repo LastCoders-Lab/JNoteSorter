@@ -1,6 +1,7 @@
 package xyz.lastcoderslab.jnotes.benchmark;
 
 import com.sun.management.ThreadMXBean;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.sort.EvenNumberSorter;
 import xyz.lastcoderslab.jnotes.sort.SortStrategy;
@@ -33,16 +34,24 @@ public final class SortBenchmark {
     }
 
     public List<Result> measure(Note[] notes, Map<String, SortStrategy> strategies) {
+        return measure(NoteList.wrap(notes), strategies);
+    }
+
+    public List<Result> measure(NoteList notes, Map<String, SortStrategy> strategies) {
         return measure(notes, strategies, (working, strategy) -> strategy.sort(working, ORDER));
     }
 
     public List<Result> measureEven(Note[] notes, Map<String, SortStrategy> strategies) {
+        return measureEven(NoteList.wrap(notes), strategies);
+    }
+
+    public List<Result> measureEven(NoteList notes, Map<String, SortStrategy> strategies) {
         return measure(notes, strategies, EvenNumberSorter::sort);
     }
 
-    private List<Result> measure(Note[] notes, Map<String, SortStrategy> strategies,
-                                 BiConsumer<Note[], SortStrategy> operation) {
-        Note[] snapshot = notes.clone();
+    private List<Result> measure(NoteList notes, Map<String, SortStrategy> strategies,
+                                 BiConsumer<NoteList, SortStrategy> operation) {
+        NoteList snapshot = notes.copy();
         List<Trial> trials = new ArrayList<>();
         strategies.forEach((name, strategy) -> trials.add(new Trial(name, strategy)));
 
@@ -51,7 +60,7 @@ public final class SortBenchmark {
 
             for (int offset = 0; offset < trials.size(); offset++) {
                 Trial trial = trials.get((round + offset) % trials.size());
-                Note[] working = snapshot.clone();
+                NoteList working = snapshot.copy();
 
                 if (sample < 0) {
                     operation.accept(working, trial.strategy());
@@ -64,7 +73,7 @@ public final class SortBenchmark {
         return trials.stream().map(Trial::result).toList();
     }
 
-    private void measureSort(Trial trial, Note[] notes, int sample, BiConsumer<Note[], SortStrategy> operation) {
+    private void measureSort(Trial trial, NoteList notes, int sample, BiConsumer<NoteList, SortStrategy> operation) {
         long bytesBefore = allocatedBytes.getAsLong();
         long startedAt = nanoTime.getAsLong();
 

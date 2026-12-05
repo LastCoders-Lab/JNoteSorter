@@ -6,16 +6,20 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.json.JsonCollectionService;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SaveCommandTest extends ConsoleTestSupport {
@@ -32,6 +36,31 @@ class SaveCommandTest extends ConsoleTestSupport {
 
         assertArrayEquals(expected, JsonCollectionService.readFromFile(target.toString()));
         assertTrue(output().contains("Ваш массив сохранен в файле: " + target));
+    }
+
+    @Test
+    void sortsCountsSavesAndReloadsTheSameSequence() throws IOException {
+        List<Note> original = List.of(note("Такси", 8), note("План", 5),
+                note("Банк", 2), note("Банк", 2));
+        List<Note> expected = List.of(original.get(2), original.get(1), original.get(3), original.get(0));
+        dataManager.fillNotes(original.size(), original::get);
+        NoteList stored = dataManager.getNotes();
+        Path target = Files.createFile(directory.resolve("round-trip.json"));
+        String[] path = {target.toString()};
+
+        new SortCommand().execute(new String[]{"heap", "even"});
+        new CountCommand(dataManager).execute(new String[]{"0"});
+        new SaveCommand().execute(path);
+
+        assertSame(stored, dataManager.getNotes());
+        assertEquals(expected, stored);
+        assertSame(original.get(1), stored.get(1));
+        assertTrue(output().contains("Вхождений заметки [0]: 2"));
+
+        new LoadCommand().execute(path);
+
+        assertNotSame(stored, dataManager.getNotes());
+        assertEquals(expected, dataManager.getNotes());
     }
 
     @Test

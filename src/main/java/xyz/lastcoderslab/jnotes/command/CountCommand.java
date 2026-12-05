@@ -1,5 +1,6 @@
 package xyz.lastcoderslab.jnotes.command;
 
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.count.NoteCounter;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
@@ -7,12 +8,13 @@ import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
 
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 public final class CountCommand implements ICommand {
     @FunctionalInterface
     interface Counter {
-        int count(Note[] notes, Note sample) throws InterruptedException, ExecutionException;
+        int count(List<Note> notes, Note sample) throws InterruptedException, ExecutionException;
     }
 
     private final DataManager dataManager;
@@ -44,8 +46,8 @@ public final class CountCommand implements ICommand {
             return;
         }
 
-        Note[] notes = dataManager.getData();
-        if (notes == null || notes.length == 0) {
+        NoteList notes = dataManager.getNotes();
+        if (notes == null || notes.isEmpty()) {
             Message.send("Нет заметок для подсчёта. Используйте /generate", MessageType.ERROR);
             return;
         }
@@ -58,13 +60,13 @@ public final class CountCommand implements ICommand {
             return;
         }
 
-        if (index < 0 || index >= notes.length) {
-            Message.send("Допустимый индекс: от 0 до " + (notes.length - 1), MessageType.ERROR);
+        if (index < 0 || index >= notes.size()) {
+            Message.send("Допустимый индекс: от 0 до " + (notes.size() - 1), MessageType.ERROR);
             return;
         }
 
         try {
-            int matches = counter.count(notes, notes[index]);
+            int matches = counter.count(notes, notes.get(index));
             Message.send("Вхождений заметки [" + index + "]: " + matches);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -10,6 +10,7 @@ import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 public class JsonCollectionService {
     private static final ObjectMapper mapper = new ObjectMapper()
@@ -38,6 +39,14 @@ public class JsonCollectionService {
     }
 
     public static void writeToFile(String filePath, Note[] notes) {
+        writeJson(filePath, notes);
+    }
+
+    public static void writeNotesToFile(String filePath, List<Note> notes) {
+        writeJson(filePath, notes);
+    }
+
+    private static void writeJson(String filePath, Object notes) {
         try {
             mapper.writeValue(new File(filePath), notes);
         } catch (IOException e) {

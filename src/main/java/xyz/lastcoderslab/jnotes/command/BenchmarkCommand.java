@@ -1,7 +1,7 @@
 package xyz.lastcoderslab.jnotes.command;
 
 import xyz.lastcoderslab.jnotes.benchmark.SortBenchmark;
-import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
 import xyz.lastcoderslab.jnotes.sort.SortStrategies;
 import xyz.lastcoderslab.jnotes.util.Message;
@@ -37,8 +37,8 @@ public final class BenchmarkCommand implements ICommand {
             return;
         }
 
-        Note[] notes = dataManager.getData();
-        if (notes == null || notes.length == 0) {
+        NoteList notes = dataManager.getNotes();
+        if (notes == null || notes.isEmpty()) {
             Message.send("Нет заметок для сравнения. Используйте /generate", MessageType.ERROR);
             return;
         }
@@ -49,7 +49,7 @@ public final class BenchmarkCommand implements ICommand {
         if (evenOnly) {
             Message.send("Режим even: сортировка по чётным номерам");
         }
-        Message.send("Заметок: " + notes.length + ". Медианы по " + SortBenchmark.SAMPLE_COUNT
+        Message.send("Заметок: " + notes.size() + ". Медианы по " + SortBenchmark.SAMPLE_COUNT
                 + " замерам после " + SortBenchmark.WARMUP_ROUNDS + " прогревов.");
         Message.send(String.format("%-10s | %12s | %s", "Алгоритм", "Время, мс", "Выделено в куче, байт"));
 
