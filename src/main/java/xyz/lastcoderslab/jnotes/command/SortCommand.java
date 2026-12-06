@@ -54,6 +54,8 @@ public class SortCommand implements ICommand {
         }
         Message.send("Отсортированные заметки:");
         Message.send(dataManager.dataToPrint());
+
+        new SaveCommand().promptAndSaveAfterSort();
     }
 
     @Override

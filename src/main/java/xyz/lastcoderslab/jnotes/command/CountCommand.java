@@ -8,7 +8,9 @@ import xyz.lastcoderslab.jnotes.util.Message;
 import xyz.lastcoderslab.jnotes.util.MessageType;
 import xyz.lastcoderslab.jnotes.util.TextColor;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
 public final class CountCommand implements ICommand {
@@ -66,8 +68,21 @@ public final class CountCommand implements ICommand {
         }
 
         try {
+            Note sample = notes.get(index);
             int matches = counter.count(notes, notes.get(index));
             Message.send("Вхождений заметки [" + index + "]: " + matches);
+
+            if (matches > 0) {
+                List<Note> repeatedNotes = new ArrayList<>();
+                for (Note note : notes) {
+                    if (Objects.equals(note, sample)) {
+                        repeatedNotes.add(note);
+                    }
+                }
+
+                new SaveCommand().promptAndSaveRepeatedNotes(repeatedNotes);
+            }
+            
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             Message.send("Подсчёт прерван", MessageType.ERROR);
