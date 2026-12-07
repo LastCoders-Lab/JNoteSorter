@@ -69,7 +69,8 @@ public final class CountCommand implements ICommand {
 
         try {
             Note sample = notes.get(index);
-            int matches = counter.count(notes, notes.get(index));
+            int matches = counter.count(notes, sample);
+            Message.send("Целевая заметка [" + index + "]: " + sample);
             Message.send("Вхождений заметки [" + index + "]: " + matches);
 
             if (matches > 0) {
@@ -82,7 +83,6 @@ public final class CountCommand implements ICommand {
 
                 new SaveCommand().promptAndSaveRepeatedNotes(repeatedNotes);
             }
-            
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             Message.send("Подсчёт прерван", MessageType.ERROR);

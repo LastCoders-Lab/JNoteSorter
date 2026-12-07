@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -55,10 +56,16 @@ class CountCommandTest extends ConsoleTestSupport {
     void countsOccurrencesOfTheNoteAtTheGivenIndex(int index, int expectedCount) {
         Note[] notes = {note("Отчёт", 17), note("План", 17), note("План", 17)};
         dataManager.setData(notes.clone());
+        input("n\n");
 
         command.execute(new String[]{Integer.toString(index)});
 
-        assertEquals("Вхождений заметки [" + index + "]: " + expectedCount, output().strip());
+        assertEquals(List.of(
+                "Целевая заметка [" + index + "]: " + notes[index],
+                "Вхождений заметки [" + index + "]: " + expectedCount,
+                "Сохранить список повторяющихся записей? (y/n): ",
+                "Сохранение отменено."
+        ), output().lines().toList());
         assertArrayEquals(notes, dataManager.getData());
     }
 

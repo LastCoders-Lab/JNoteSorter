@@ -27,6 +27,7 @@ class SortCommandTest extends ConsoleTestSupport {
         Note first = note("Архив", 3);
         dataManager.setData(new Note[]{last, second, first});
         NoteList stored = dataManager.getNotes();
+        input("n\n");
 
         command.execute(new String[]{algorithm});
 
@@ -46,6 +47,7 @@ class SortCommandTest extends ConsoleTestSupport {
         Note two = note("Январь", 2);
         dataManager.setData(new Note[]{eight, odd, two});
         NoteList stored = dataManager.getNotes();
+        input("n\n");
 
         command.execute(new String[]{algorithm, "even"});
 
