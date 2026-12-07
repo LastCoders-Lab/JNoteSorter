@@ -84,17 +84,36 @@ class SaveCommandTest extends ConsoleTestSupport {
         Note bank = note("Банк", 2);
         dataManager.setData(new Note[]{taxi, plan, bank, note("Банк", 2)});
         Path target = directory.resolve("results/notes.json");
-        String append = "y\n" + target + "\nn\n";
 
-        input(append);
+        input("y\ny\n" + target + "\n");
         new SortCommand().execute(new String[]{"heap", "even"});
         assertArrayEquals(new Note[]{bank, plan, bank, taxi},
                 JsonCollectionService.readFromFile(target.toString()));
 
-        input(append);
+        input("y\nn\n" + target + "\n");
         new CountCommand(dataManager).execute(new String[]{"0"});
         assertArrayEquals(new Note[]{bank, plan, bank, taxi, bank, bank},
                 JsonCollectionService.readFromFile(target.toString()));
+    }
+
+    @Test
+    void retriesAppendUntilAnExistingValidJsonFileIsEntered() throws IOException {
+        Note saved = note("Архив", 1);
+        Note match = note("План", 7);
+        Path target = directory.resolve("notes.json");
+        Path missing = directory.resolve("missing/notes.json");
+        Path invalid = Files.writeString(directory.resolve("invalid.json"), "{}");
+        JsonCollectionService.writeToFile(target.toString(), new Note[]{saved});
+        dataManager.setData(new Note[]{match, note("План", 7)});
+
+        input("y\nn\n\n" + missing + "\n" + directory + "\n" + invalid + "\n" + target + "\n");
+        new CountCommand(dataManager).execute(new String[]{"0"});
+
+        assertFalse(Files.exists(missing.getParent()));
+        assertEquals("{}", Files.readString(invalid));
+        assertTrue(output().contains("Для добавления укажите путь к файлу"));
+        assertTrue(output().contains("Ожидается существующий файл: " + missing));
+        assertArrayEquals(new Note[]{saved, match, match}, JsonCollectionService.readFromFile(target.toString()));
     }
 
     @Test
