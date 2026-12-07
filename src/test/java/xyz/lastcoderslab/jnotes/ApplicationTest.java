@@ -35,12 +35,13 @@ class ApplicationTest extends ConsoleTestSupport {
                 "Odd", "5", "2026-12-03 10:00",
                 "Two", "2", "2026-12-03 10:00",
                 "Two", "2", "2026-12-03 10:00",
-                "/sort merge even", "/count 0", "/exit");
+                "/sort merge even", "n", "/count 0", "n", "/exit");
 
         Main.main(new String[0]);
 
         String text = output();
         assertEquals(2, text.lines().filter(line -> line.contains("ERROR:")).count());
+        assertTrue(text.contains("Целевая заметка [0]: " + note("Two", 2)));
         assertTrue(text.contains("Вхождений заметки [0]: 2"));
         assertTrue(text.contains("Bye!"));
         assertEquals(List.of(note("Two", 2), note("Odd", 5), note("Two", 2), note("Eight", 8)),

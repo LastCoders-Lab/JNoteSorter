@@ -48,7 +48,9 @@ class SaveCommandTest extends ConsoleTestSupport {
         Path target = Files.createFile(directory.resolve("round-trip.json"));
         String[] path = {target.toString()};
 
+        input("n\n");
         new SortCommand().execute(new String[]{"heap", "even"});
+        input("n\n");
         new CountCommand(dataManager).execute(new String[]{"0"});
         new SaveCommand().execute(path);
 
