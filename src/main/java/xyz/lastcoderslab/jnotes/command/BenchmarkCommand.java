@@ -1,12 +1,12 @@
 package xyz.lastcoderslab.jnotes.command;
 
-import xyz.lastcoderslab.jnotes.benchmark.SortBenchmark;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.manager.SortBenchmark;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.sort.SortStrategies;
-import xyz.lastcoderslab.jnotes.util.Message;
-import xyz.lastcoderslab.jnotes.util.MessageType;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.manager.sort.SortStrategies;
+import xyz.lastcoderslab.jnotes.tools.Message;
+import xyz.lastcoderslab.jnotes.tools.MessageType;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.util.List;
 import java.util.Locale;

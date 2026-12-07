@@ -2,9 +2,9 @@ package xyz.lastcoderslab.jnotes;
 
 import xyz.lastcoderslab.jnotes.command.*;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.util.Message;
-import xyz.lastcoderslab.jnotes.util.MessageType;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.tools.Message;
+import xyz.lastcoderslab.jnotes.tools.MessageType;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;

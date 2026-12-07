@@ -1,12 +1,12 @@
 package xyz.lastcoderslab.jnotes.command;
 
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
-import xyz.lastcoderslab.jnotes.json.JsonCollectionService;
+import xyz.lastcoderslab.jnotes.manager.JsonCollectionService;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.util.Message;
-import xyz.lastcoderslab.jnotes.util.MessageType;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.tools.Message;
+import xyz.lastcoderslab.jnotes.tools.MessageType;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Scanner;
 
-import static xyz.lastcoderslab.jnotes.json.JsonCollectionService.DEFAULT_FILE;
+import static xyz.lastcoderslab.jnotes.manager.JsonCollectionService.DEFAULT_FILE;
 
 public class SaveCommand implements ICommand {
     @Override

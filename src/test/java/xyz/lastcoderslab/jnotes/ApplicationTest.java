@@ -1,7 +1,7 @@
 package xyz.lastcoderslab.jnotes;
 
 import org.junit.jupiter.api.Test;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;

@@ -1,10 +1,10 @@
-package xyz.lastcoderslab.jnotes.benchmark;
+package xyz.lastcoderslab.jnotes.manager;
 
 import com.sun.management.ThreadMXBean;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
-import xyz.lastcoderslab.jnotes.sort.EvenNumberSorter;
-import xyz.lastcoderslab.jnotes.sort.SortStrategy;
+import xyz.lastcoderslab.jnotes.manager.sort.EvenNumberSorter;
+import xyz.lastcoderslab.jnotes.manager.sort.SortStrategy;
 
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;

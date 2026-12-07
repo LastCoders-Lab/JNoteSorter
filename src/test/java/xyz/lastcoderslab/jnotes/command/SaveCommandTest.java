@@ -6,9 +6,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
-import xyz.lastcoderslab.jnotes.json.JsonCollectionService;
+import xyz.lastcoderslab.jnotes.manager.JsonCollectionService;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
 
 import java.io.ByteArrayInputStream;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static xyz.lastcoderslab.jnotes.json.JsonCollectionService.DEFAULT_FILE;
+import static xyz.lastcoderslab.jnotes.manager.JsonCollectionService.DEFAULT_FILE;
 
 class SaveCommandTest extends ConsoleTestSupport {
     @TempDir

@@ -1,6 +1,6 @@
-package xyz.lastcoderslab.jnotes.sort;
+package xyz.lastcoderslab.jnotes.manager.sort;
 
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.Comparator;

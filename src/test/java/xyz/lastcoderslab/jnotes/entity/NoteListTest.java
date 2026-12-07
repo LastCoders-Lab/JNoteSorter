@@ -1,7 +1,6 @@
-package xyz.lastcoderslab.jnotes.collection;
+package xyz.lastcoderslab.jnotes.entity;
 
 import org.junit.jupiter.api.Test;
-import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.json;
+package xyz.lastcoderslab.jnotes.manager;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

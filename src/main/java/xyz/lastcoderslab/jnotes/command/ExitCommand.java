@@ -1,8 +1,8 @@
 package xyz.lastcoderslab.jnotes.command;
 
-import xyz.lastcoderslab.jnotes.util.Message;
-import xyz.lastcoderslab.jnotes.util.MessageType;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.tools.Message;
+import xyz.lastcoderslab.jnotes.tools.MessageType;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 public class ExitCommand implements ICommand{
     @Override

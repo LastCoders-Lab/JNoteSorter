@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.util;
+package xyz.lastcoderslab.jnotes.tools;
 
 import org.junit.jupiter.api.Test;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;

@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.util;
+package xyz.lastcoderslab.jnotes.tools;
 
 public class Message {
     public static String get(String text, MessageType type) {
