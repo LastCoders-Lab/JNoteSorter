@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
 import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
@@ -27,12 +26,13 @@ class SaveCommandTest extends ConsoleTestSupport {
     Path directory;
 
     @Test
-    void savesCurrentNotesInTheirOriginalOrder() throws IOException {
+    void overwritesFileWithCurrentNotesInTheirOriginalOrder() throws IOException {
         Note[] expected = {note("План", 7), note("Встреча", -3)};
         dataManager.setData(expected.clone());
-        Path target = Files.createFile(directory.resolve("заметки с пробелами.json"));
+        Path target = directory.resolve("заметки с пробелами.json");
+        JsonCollectionService.writeToFile(target.toString(), new Note[]{note("Архив", 1)});
 
-        new SaveCommand().execute(new String[]{target.toString()});
+        new SaveCommand().execute(target.toString().split(" "));
 
         assertArrayEquals(expected, JsonCollectionService.readFromFile(target.toString()));
         assertTrue(output().contains("Ваш массив сохранен в файле: " + target));
@@ -66,21 +66,52 @@ class SaveCommandTest extends ConsoleTestSupport {
     }
 
     @Test
-    void requestsAnArgumentWhenPathIsOmitted() {
+    void createsParentDirectoriesAndFileOnSave() throws IOException {
+        Note expected = note("План", 7);
+        dataManager.setData(new Note[]{expected});
+        Path target = directory.resolve("results/json/notes.json");
+
+        new SaveCommand().execute(new String[]{target.toString()});
+
+        assertArrayEquals(new Note[]{expected}, JsonCollectionService.readFromFile(target.toString()));
+        assertTrue(output().contains("Ваш массив сохранен в файле: " + target));
+    }
+
+    @Test
+    void savesSortedNotesAndAppendsMatchesToTheSameFile() throws IOException {
+        Note taxi = note("Такси", 8);
+        Note plan = note("План", 5);
+        Note bank = note("Банк", 2);
+        dataManager.setData(new Note[]{taxi, plan, bank, note("Банк", 2)});
+        Path target = directory.resolve("results/notes.json");
+        String append = "y\n" + target + "\nn\n";
+
+        input(append);
+        new SortCommand().execute(new String[]{"heap", "even"});
+        assertArrayEquals(new Note[]{bank, plan, bank, taxi},
+                JsonCollectionService.readFromFile(target.toString()));
+
+        input(append);
+        new CountCommand(dataManager).execute(new String[]{"0"});
+        assertArrayEquals(new Note[]{bank, plan, bank, taxi, bank, bank},
+                JsonCollectionService.readFromFile(target.toString()));
+    }
+
+    @Test
+    void doesNotSaveIfThereAreNoNotes() {
         new SaveCommand().execute(new String[0]);
 
-        assertTrue(output().contains("Не хватает аргументов"));
+        assertTrue(output().contains("Нет заметок"));
         assertFalse(output().contains("Ваш массив сохранен"));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {".", "missing.json"})
-    void reportsDirectoryOrMissingFile(String name) {
+    @Test
+    void reportsDirectoryAsAnInvalidSaveTarget() {
         dataManager.setData(new Note[]{note("Заметка", 1)});
 
-        new SaveCommand().execute(new String[]{directory.resolve(name).toString()});
+        new SaveCommand().execute(new String[]{directory.toString()});
 
-        assertTrue(output().contains("Некорректный путь"));
+        assertTrue(output().contains("Ошибка сохранения"));
         assertFalse(output().contains("Ваш массив сохранен"));
     }
 

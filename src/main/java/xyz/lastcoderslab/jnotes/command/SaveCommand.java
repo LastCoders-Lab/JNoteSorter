@@ -10,16 +10,16 @@ import xyz.lastcoderslab.jnotes.util.TextColor;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.Scanner;
 
-public class SaveCommand implements ICommand{
-    private static final String DEFAULT_FILE = "examples/json/result.json";
+import static xyz.lastcoderslab.jnotes.json.JsonCollectionService.DEFAULT_FILE;
 
+public class SaveCommand implements ICommand {
     @Override
     public String getName() {
         return "/save";
@@ -32,30 +32,21 @@ public class SaveCommand implements ICommand{
 
     @Override
     public void execute(String[] args) {
-        if(args.length < 1) {
-            Message.send("Не хватает аргументов", MessageType.ERROR);
-            return;
-        }
-
-        String pathString = args[0];
-        Path path = Paths.get(pathString);
-        if (!Files.exists(path) || !Files.isRegularFile(path)) {
-            Message.send("Некорректный путь");
-            return;
-        }
-
-        DataManager dataManager = DataManager.getInstance();
-        NoteList notes = dataManager.getNotes();
+        NoteList notes = DataManager.getInstance().getNotes();
         if (notes == null || notes.isEmpty()) {
-            Message.send("Нет заметок для сортировки. Используйте /generate", MessageType.ERROR);
+            Message.send("Нет заметок для сохранения. Используйте /generate", MessageType.ERROR);
             return;
         }
 
-        JsonCollectionService.writeNotesToFile(pathString, notes);
-        Message.send("Ваш массив сохранен в файле: " + pathString);
+        String filePath = args.length == 0 ? DEFAULT_FILE : String.join(" ", args);
+        try {
+            saveNotes(filePath, notes);
+        } catch (IOException | InvalidPathException e) {
+            Message.send("Ошибка сохранения: " + e.getMessage(), MessageType.ERROR);
+        }
     }
 
-     public void promptAndSaveAfterSort() {
+    public void promptAndSaveAfterSort() {
         DataManager dataManager = DataManager.getInstance();
         NoteList sortedNotes = dataManager.getNotes();
         if (sortedNotes == null || sortedNotes.isEmpty()) {
@@ -74,53 +65,60 @@ public class SaveCommand implements ICommand{
     private void promptAndSaveList(List<Note> notesToSave, String questionPrompt) {
         Scanner scanner = new Scanner(System.in);
 
-        if (!askYesNo(scanner, questionPrompt)) {
+        if (!askYesNo(scanner, questionPrompt).orElse(false)) {
             Message.send("Сохранение отменено.");
             return;
         }
 
-        boolean overwrite = askYesNo(scanner, "Перезаписать данные? (y - перезаписать / n - добавить после всех данных): ");
+        Message.send("Введите путь к файлу или нажмите Enter для " + DEFAULT_FILE);
+        if (!scanner.hasNextLine()) {
+            Message.send("Сохранение отменено.");
+            return;
+        }
+        String input = scanner.nextLine().strip();
+        String filePath = input.isEmpty() ? DEFAULT_FILE : input;
+
+        Optional<Boolean> overwrite = askYesNo(scanner,
+                "Перезаписать данные? (y - перезаписать / n - добавить после всех данных): ");
+        if (overwrite.isEmpty()) {
+            Message.send("Сохранение отменено.");
+            return;
+        }
 
         try {
-            Path path = Paths.get(DEFAULT_FILE);
-            boolean hasExistingData = Files.exists(path) && Files.size(path) > 0;
-
-            if (!Files.exists(path)) {
-                Files.createFile(path);
+            Path path = Path.of(filePath);
+            List<Note> notes = notesToSave;
+            if (!overwrite.get() && Files.isRegularFile(path) && Files.size(path) > 0) {
+                Note[] existingNotes = JsonCollectionService.readFromFile(filePath);
+                notes = NoteList.generate(existingNotes.length + notesToSave.size(), index ->
+                        index < existingNotes.length ? existingNotes[index]
+                                : notesToSave.get(index - existingNotes.length));
             }
 
-            List<Note> finalNotes = new ArrayList<>();
-
-            if (!overwrite && hasExistingData) {
-                Note[] existingNotes = JsonCollectionService.readFromFile(DEFAULT_FILE);
-                if (existingNotes != null) {
-                    finalNotes.addAll(Arrays.asList(existingNotes));
-                }
-            }
-
-            for (Note note : notesToSave) {
-                finalNotes.add(note);
-            }
-
-            NoteList resultNoteList = NoteList.wrap(finalNotes.toArray(new Note[0]));
-            JsonCollectionService.writeNotesToFile(DEFAULT_FILE, resultNoteList);
-
-            Message.send("Ваш массив сохранен в файле: " + DEFAULT_FILE);
-        } catch (IOException e) {
-            Message.send("Ошибка при работе с файлом: " + e.getMessage(), MessageType.ERROR);
+            saveNotes(filePath, notes);
+        } catch (IOException | InvalidPathException e) {
+            Message.send("Ошибка сохранения: " + e.getMessage(), MessageType.ERROR);
         }
     }
 
-    private boolean askYesNo(Scanner scanner, String prompt) {
+    private void saveNotes(String filePath, List<Note> notes) throws IOException {
+        JsonCollectionService.writeNotesToFile(filePath, notes);
+        Message.send("Ваш массив сохранен в файле: " + filePath);
+    }
+
+    private Optional<Boolean> askYesNo(Scanner scanner, String prompt) {
         while (true) {
             Message.send(prompt);
-            String input = scanner.nextLine().trim().toLowerCase();
+            if (!scanner.hasNextLine()) {
+                return Optional.empty();
+            }
+            String input = scanner.nextLine().trim().toLowerCase(Locale.ROOT);
 
             if (input.equals("y") || input.equals("yes")) {
-                return true;
+                return Optional.of(true);
             }
             if (input.equals("n") || input.equals("no")) {
-                return false;
+                return Optional.of(false);
             }
             Message.send("Некорректный ввод. Введите y (yes) или n (no).", MessageType.ERROR);
         }
@@ -128,8 +126,7 @@ public class SaveCommand implements ICommand{
 
     @Override
     public String help() {
-        String help = TextColor.BOLD + "" + TextColor.YEllOW + getName() +
-                TextColor.RESET  +" - " + getDescription();
-        return help;
+        return TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET
+                + " [путь] - " + getDescription() + " (по умолчанию " + DEFAULT_FILE + ")";
     }
 }

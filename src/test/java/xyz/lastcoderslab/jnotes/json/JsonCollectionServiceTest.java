@@ -65,8 +65,8 @@ class JsonCollectionServiceTest {
 
     @Test
     @ResourceLock(Resources.SYSTEM_ERR)
-    void reportsAnErrorWhenTheOutputCannotBeOpened() {
-        Path file = directory.resolve("missing-parent").resolve("notes.json");
+    void reportsAnErrorWhenTheOutputCannotBeOpened() throws IOException {
+        Path file = Files.createFile(directory.resolve("not-a-directory")).resolve("notes.json");
         ByteArrayOutputStream messages = new ByteArrayOutputStream();
         PrintStream original = System.err;
         try (PrintStream captured = new PrintStream(messages, true, StandardCharsets.UTF_8)) {

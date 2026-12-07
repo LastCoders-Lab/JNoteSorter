@@ -97,24 +97,35 @@ class LoadCommandTest extends ConsoleTestSupport {
     }
 
     @Test
-    void reportsMissingArgumentAndKeepsCurrentData() {
+    void reportsInvalidPathAndKeepsCurrentData() {
         NoteList previous = storePreviousNotes();
 
-        new LoadCommand().execute(new String[0]);
-
-        assertSame(previous, dataManager.getNotes());
-        assertTrue(output().contains("Не хватает аргументов"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {".", "missing.json"})
-    void rejectsDirectoryOrMissingFile(String name) {
-        NoteList previous = storePreviousNotes();
-
-        new LoadCommand().execute(new String[]{directory.resolve(name).toString()});
+        new LoadCommand().execute(new String[]{"invalid\0path"});
 
         assertSame(previous, dataManager.getNotes());
         assertTrue(output().contains("Некорректный путь"));
+    }
+
+    @Test
+    void rejectsADirectory() {
+        NoteList previous = storePreviousNotes();
+
+        new LoadCommand().execute(new String[]{directory.toString()});
+
+        assertSame(previous, dataManager.getNotes());
+        assertTrue(output().contains("Некорректный путь"));
+    }
+
+    @Test
+    void reportsAMissingFileWithoutCreatingIt() {
+        NoteList previous = storePreviousNotes();
+        Path missingFile = directory.resolve("missing/notes.json");
+
+        new LoadCommand().execute(new String[]{missingFile.toString()});
+
+        assertSame(previous, dataManager.getNotes());
+        assertTrue(output().contains("Некорректный путь"));
+        assertFalse(Files.exists(missingFile.getParent()));
     }
 
     private Path writeJson(String json) throws IOException {
