@@ -4,15 +4,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
 import xyz.lastcoderslab.jnotes.collection.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.json.JsonCollectionService;
+import xyz.lastcoderslab.jnotes.manager.DataManager;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.lastcoderslab.jnotes.json.JsonCollectionService.DEFAULT_FILE;
 
 class SaveCommandTest extends ConsoleTestSupport {
     @TempDir
@@ -29,13 +36,85 @@ class SaveCommandTest extends ConsoleTestSupport {
     void overwritesFileWithCurrentNotesInTheirOriginalOrder() throws IOException {
         Note[] expected = {note("План", 7), note("Встреча", -3)};
         dataManager.setData(expected.clone());
-        Path target = directory.resolve("заметки с пробелами.json");
+        Path target = directory.resolve("заметки с пробелами-add.json");
         JsonCollectionService.writeToFile(target.toString(), new Note[]{note("Архив", 1)});
 
         new SaveCommand().execute(target.toString().split(" "));
 
         assertArrayEquals(expected, JsonCollectionService.readFromFile(target.toString()));
         assertTrue(output().contains("Ваш массив сохранен в файле: " + target));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"add %s", "%s add"})
+    void appendsWithAddBeforeOrAfterThePath(String arguments) throws IOException {
+        Note saved = note("Архив", 1);
+        Note first = note("Встреча", 2);
+        Note second = note("План", 7);
+        dataManager.setData(new Note[]{first, second});
+        Path target = directory.resolve("заметки с пробелами.json");
+        JsonCollectionService.writeToFile(target.toString(), new Note[]{saved});
+
+        new SaveCommand().execute(arguments.formatted(target).split(" "));
+
+        assertArrayEquals(new Note[]{saved, first, second}, JsonCollectionService.readFromFile(target.toString()));
+    }
+
+    @Test
+    void appendRejectsAMissingFileWithoutCreatingItsDirectory() {
+        dataManager.setData(new Note[]{note("План", 7)});
+        Path target = directory.resolve("missing/notes.json");
+
+        new SaveCommand().execute(new String[]{"add", target.toString()});
+
+        assertFalse(Files.exists(target.getParent()));
+        assertTrue(output().contains("Ожидается существующий файл: " + target));
+        assertFalse(output().contains("Ваш массив сохранен"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/save", "/sort", "/count"})
+    void createsDefaultFileAndAppendsOnTheNextSave(String command) throws IOException, InterruptedException {
+        String executable = File.separatorChar == '\\' ? "java.exe" : "java";
+        Path java = Path.of(System.getProperty("java.home"), "bin", executable);
+        String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+        Path log = directory.resolve("console.log");
+
+        // отдельная JVM запускается во временной папке
+        Process process = new ProcessBuilder(java.toString(), "-Dstdout.encoding=UTF-8",
+                "-Dstderr.encoding=UTF-8", "-cp", classpath,
+                DefaultFileScenario.class.getName(), command)
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(log.toFile())
+                .start();
+        try {
+            assertTrue(process.waitFor(15, TimeUnit.SECONDS), "Сценарий сохранения не завершился");
+            assertEquals(0, process.exitValue(), new String(Files.readAllBytes(log), StandardCharsets.UTF_8));
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly();
+            }
+        }
+
+        assertArrayEquals(new Note[]{note("План", 7), note("План", 8)},
+                JsonCollectionService.readFromFile(directory.resolve(DEFAULT_FILE).toString()));
+    }
+
+    public static final class DefaultFileScenario {
+        public static void main(String[] args) {
+            DataManager dataManager = DataManager.getInstance();
+            for (int number : new int[]{7, 8}) {
+                dataManager.setData(new Note[]{note("План", number)});
+                System.setIn(new ByteArrayInputStream("y\nn\n\n".getBytes(StandardCharsets.UTF_8)));
+                switch (args[0]) {
+                    case "/save" -> new SaveCommand().execute(new String[]{"add"});
+                    case "/sort" -> new SortCommand().execute(new String[]{"merge"});
+                    case "/count" -> new CountCommand(dataManager).execute(new String[]{"0"});
+                    default -> throw new IllegalArgumentException(args[0]);
+                }
+            }
+        }
     }
 
     @Test
@@ -106,12 +185,14 @@ class SaveCommandTest extends ConsoleTestSupport {
         JsonCollectionService.writeToFile(target.toString(), new Note[]{saved});
         dataManager.setData(new Note[]{match, note("План", 7)});
 
-        input("y\nn\n\n" + missing + "\n" + directory + "\n" + invalid + "\n" + target + "\n");
+        input("y\nn\n" + missing + "\n" + directory + "\n" + invalid + "\n" + target + "\n");
         new CountCommand(dataManager).execute(new String[]{"0"});
 
         assertFalse(Files.exists(missing.getParent()));
         assertEquals("{}", Files.readString(invalid));
-        assertTrue(output().contains("Для добавления укажите путь к файлу"));
+        assertEquals(4, output().lines()
+                .filter(line -> line.contains("нажмите Enter для examples/json/result.json"))
+                .count());
         assertTrue(output().contains("Ожидается существующий файл: " + missing));
         assertArrayEquals(new Note[]{saved, match, match}, JsonCollectionService.readFromFile(target.toString()));
     }

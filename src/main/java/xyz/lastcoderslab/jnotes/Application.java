@@ -28,11 +28,14 @@ public class Application {
         commands.put("/benchmark", new BenchmarkCommand(dataManager));
         commands.put("/manual", new ManualInputCommand(dataManager));
         commands.put("/count", new CountCommand(dataManager));
+        HelpCommand helpCommand = new HelpCommand(this::help);
+        commands.put(helpCommand.getName(), helpCommand);
         commands.put("/exit", new ExitCommand());
 
-        System.out.println(TextColor.ORANGE + "|~~~~~~~~~~~~~~~~~~~~~~~|");
-        System.out.println(TextColor.ORANGE + "| J N o t e S o r t e r |");
-        System.out.println(TextColor.ORANGE + "|~~~~~~~~~~~~~~~~~~~~~~~|");
+        System.out.println(TextColor.ORANGE.format("""
+                |~~~~~~~~~~~~~~~~~~~~~~~|
+                | J N o t e S o r t e r |
+                |~~~~~~~~~~~~~~~~~~~~~~~|"""));
         System.out.println();
 
         dialog();
@@ -70,10 +73,10 @@ public class Application {
     }
 
     public String help() {
-        String s =Message.get("Доступные команды:\n", MessageType.MAIN);
-        for(String cmdKey : commands.keySet()) {
-            s += commands.get(cmdKey).help() + "\n";
+        StringBuilder text = new StringBuilder(Message.get("Доступные команды:", MessageType.MAIN));
+        for (ICommand command : commands.values()) {
+            text.append(System.lineSeparator()).append(command.help().stripTrailing());
         }
-        return s;
+        return text.append(System.lineSeparator()).toString();
     }
 }

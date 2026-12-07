@@ -1,6 +1,7 @@
 package xyz.lastcoderslab.jnotes;
 
 import org.junit.jupiter.api.Test;
+import xyz.lastcoderslab.jnotes.util.TextColor;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -22,10 +23,29 @@ class ApplicationTest extends ConsoleTestSupport {
 
         String text = output();
         assertTrue(text.contains("Доступные команды"));
-        for (String command : List.of("/generate", "/manual", "/load", "/save", "/sort", "/count", "/benchmark", "/exit")) {
+        for (String command : List.of("/generate", "/manual", "/load", "/save", "/sort",
+                "/count", "/benchmark", "/help", "/exit")) {
             assertTrue(text.contains(command), command);
         }
+        assertTrue(text.contains("|~~~~~~~~~~~~~~~~~~~~~~~|" + TextColor.RESET + System.lineSeparator()));
+        assertTrue(text.contains(TextColor.YEllOW.format("/save") + TextColor.BLUE.format(" [путь] [add]")));
         assertTrue(text.contains("Bye!"));
+    }
+
+    @Test
+    void helpPrintsTheSameCommandListAfterGeneratingNotes() {
+        enterLines("/generate 1", "/help", "/exit");
+
+        Main.main(new String[0]);
+
+        String text = output();
+        String heading = TextColor.BOLD.format("Доступные команды:");
+        int firstHelp = text.indexOf(heading);
+        int generated = text.indexOf("Ваш массив:");
+        int repeatedHelp = text.lastIndexOf(heading);
+        int exit = text.indexOf(TextColor.BOLD.format("Bye!"));
+        assertTrue(firstHelp >= 0 && firstHelp < generated && generated < repeatedHelp && repeatedHelp < exit);
+        assertEquals(text.substring(firstHelp, generated), text.substring(repeatedHelp, exit));
     }
 
     @Test
