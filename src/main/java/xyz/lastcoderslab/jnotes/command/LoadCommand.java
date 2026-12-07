@@ -6,13 +6,13 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
 import xyz.lastcoderslab.jnotes.entity.Note;
-import xyz.lastcoderslab.jnotes.json.JsonCollectionService;
+import xyz.lastcoderslab.jnotes.manager.JsonCollectionService;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.util.Message;
-import xyz.lastcoderslab.jnotes.util.MessageType;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.tools.Message;
+import xyz.lastcoderslab.jnotes.tools.MessageType;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
-import static xyz.lastcoderslab.jnotes.json.JsonCollectionService.DEFAULT_FILE;
+import static xyz.lastcoderslab.jnotes.manager.JsonCollectionService.DEFAULT_FILE;
 
 public class LoadCommand implements ICommand {
     private static final String ARGUMENTS = " [путь] [количество]";

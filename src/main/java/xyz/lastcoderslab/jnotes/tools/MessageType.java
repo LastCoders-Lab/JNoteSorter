@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.util;
+package xyz.lastcoderslab.jnotes.tools;
 
 public enum MessageType {
     MAIN,

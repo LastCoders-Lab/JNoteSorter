@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.json;
+package xyz.lastcoderslab.jnotes.manager;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;

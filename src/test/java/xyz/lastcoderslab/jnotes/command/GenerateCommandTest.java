@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;

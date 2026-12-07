@@ -1,4 +1,4 @@
-package xyz.lastcoderslab.jnotes.sort;
+package xyz.lastcoderslab.jnotes.manager.sort;
 
 import xyz.lastcoderslab.jnotes.entity.Note;
 

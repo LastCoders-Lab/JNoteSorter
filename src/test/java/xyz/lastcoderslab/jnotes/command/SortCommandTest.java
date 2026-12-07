@@ -5,7 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.List;

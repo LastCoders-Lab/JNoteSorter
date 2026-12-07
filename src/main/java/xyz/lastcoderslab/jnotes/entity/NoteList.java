@@ -1,6 +1,5 @@
-package xyz.lastcoderslab.jnotes.collection;
+package xyz.lastcoderslab.jnotes.entity;
 
-import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.Arrays;
 import java.util.Collection;

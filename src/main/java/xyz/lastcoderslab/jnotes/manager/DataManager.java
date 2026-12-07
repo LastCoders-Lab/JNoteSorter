@@ -1,7 +1,7 @@
 package xyz.lastcoderslab.jnotes.manager;
 
 import net.datafaker.Faker;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;

@@ -1,10 +1,10 @@
-package xyz.lastcoderslab.jnotes.sort;
+package xyz.lastcoderslab.jnotes.manager.sort;
 
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;

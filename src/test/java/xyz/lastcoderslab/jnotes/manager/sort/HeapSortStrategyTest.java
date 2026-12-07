@@ -1,27 +1,27 @@
-package xyz.lastcoderslab.jnotes.sort;
+package xyz.lastcoderslab.jnotes.manager.sort;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class QuickSortStrategyTest {
+class HeapSortStrategyTest {
     private static final Comparator<Note> NATURAL_ORDER = Comparator.naturalOrder();
     private static final LocalDateTime BASE_DATE = LocalDateTime.of(2026, 11, 1, 9, 0);
 
-    private final SortStrategy strategy = new QuickSortStrategy();
+    private final SortStrategy strategy = new HeapSortStrategy();
 
     // обрабатывает пустой список
     @Test
@@ -48,10 +48,11 @@ class QuickSortStrategyTest {
     @ParameterizedTest(name = "Обратный порядок на входе: {0}")
     @ValueSource(booleans = {false, true})
     void handlesOrderedAndReversedLists(boolean reversed) {
-        Note first = note("Аптека", 9, 4);
+        Note first = note("Банк", 1, 0);
         Note second = note("Банк", 2, 0);
-        Note third = note("Встреча", 4, 0);
-        List<Note> expected = List.of(first, second, third);
+        Note third = note("Банк", 3, 0);
+        Note fourth = note("Банк", 4, 0);
+        List<Note> expected = List.of(first, second, third, fourth);
         NoteList notes = NoteList.generate(expected.size(),
                 index -> expected.get(reversed ? expected.size() - 1 - index : index));
 
@@ -60,7 +61,7 @@ class QuickSortStrategyTest {
         assertEquals(expected, notes);
     }
 
-    // сравнивает все три поля по приоритету
+    // проверяет приоритет названия, номера и даты
     @Test
     void sortsByTitleThenNumberThenDate() {
         Note pharmacy = note("Аптека", 9, 4);
@@ -74,33 +75,33 @@ class QuickSortStrategyTest {
         assertEquals(List.of(pharmacy, bankEarly, bankLate, bankHighNumber), notes);
     }
 
-    // проверяет сортировку только по номеру
+    // проверяет отдельный компаратор по номеру
     @Test
     void sortsUsingProvidedComparator() {
         Note pharmacy = note("Аптека", 8, 0);
         Note bank = note("Банк", 2, 0);
         Note meeting = note("Встреча", 4, 0);
-        NoteList notes = NoteList.wrap(new Note[]{pharmacy, bank, meeting});
+        NoteList notes = NoteList.wrap(new Note[]{bank, pharmacy, meeting});
 
-        strategy.sort(notes, Comparator.comparingInt(Note::getNumber));
+        strategy.sort(notes, Comparator.comparingInt(Note::getNumber).reversed());
 
-        assertEquals(List.of(bank, meeting, pharmacy), notes);
+        assertEquals(List.of(pharmacy, meeting, bank), notes);
     }
 
-    // сохраняет все экземпляры при равных ключах
+    // проверяет порядок и сохранение экземпляров при равных ключах
     @ParameterizedTest(name = "Число разных ключей: {0}")
     @ValueSource(ints = {8, 1})
     void preservesAllNotesWhenKeysRepeat(int distinctKeys) {
         NoteList notes = NoteList.generate(4096, index -> note("Банк", index % distinctKeys, 0));
-        Map<Note, Boolean> remaining = new IdentityHashMap<>();
+        Set<Note> remaining = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Note note : notes) {
-            remaining.put(note, true);
+            remaining.add(note);
         }
 
         strategy.sort(notes, NATURAL_ORDER);
 
         for (int index = 0; index < notes.size(); index++) {
-            assertNotNull(remaining.remove(notes.get(index)), "Лишний или повторный экземпляр на индексе " + index);
+            assertTrue(remaining.remove(notes.get(index)), "Лишний или повторный экземпляр на индексе " + index);
             if (index > 0) {
                 assertTrue(NATURAL_ORDER.compare(notes.get(index - 1), notes.get(index)) <= 0,
                         "Нарушен порядок на индексе " + index);

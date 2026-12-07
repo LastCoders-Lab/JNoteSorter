@@ -2,7 +2,7 @@ package xyz.lastcoderslab.jnotes.manager;
 
 import org.junit.jupiter.api.Test;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
-import xyz.lastcoderslab.jnotes.collection.NoteList;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
 import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.util.ArrayList;

@@ -1,12 +1,12 @@
 package xyz.lastcoderslab.jnotes.command;
 
-import xyz.lastcoderslab.jnotes.collection.NoteList;
-import xyz.lastcoderslab.jnotes.count.NoteCounter;
+import xyz.lastcoderslab.jnotes.entity.NoteList;
+import xyz.lastcoderslab.jnotes.manager.NoteCounter;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.manager.DataManager;
-import xyz.lastcoderslab.jnotes.util.Message;
-import xyz.lastcoderslab.jnotes.util.MessageType;
-import xyz.lastcoderslab.jnotes.util.TextColor;
+import xyz.lastcoderslab.jnotes.tools.Message;
+import xyz.lastcoderslab.jnotes.tools.MessageType;
+import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.util.ArrayList;
 import java.util.List;
