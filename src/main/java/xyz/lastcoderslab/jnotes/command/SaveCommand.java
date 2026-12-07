@@ -39,11 +39,7 @@ public class SaveCommand implements ICommand {
         }
 
         String filePath = args.length == 0 ? DEFAULT_FILE : String.join(" ", args);
-        try {
-            saveNotes(filePath, notes);
-        } catch (IOException | InvalidPathException e) {
-            Message.send("Ошибка сохранения: " + e.getMessage(), MessageType.ERROR);
-        }
+        saveNotes(filePath, notes);
     }
 
     public void promptAndSaveAfterSort() {
@@ -70,39 +66,68 @@ public class SaveCommand implements ICommand {
             return;
         }
 
-        Message.send("Введите путь к файлу или нажмите Enter для " + DEFAULT_FILE);
-        if (!scanner.hasNextLine()) {
-            Message.send("Сохранение отменено.");
-            return;
-        }
-        String input = scanner.nextLine().strip();
-        String filePath = input.isEmpty() ? DEFAULT_FILE : input;
-
         Optional<Boolean> overwrite = askYesNo(scanner,
                 "Перезаписать данные? (y - перезаписать / n - добавить после всех данных): ");
         if (overwrite.isEmpty()) {
             Message.send("Сохранение отменено.");
             return;
         }
+        if (!overwrite.get()) {
+            appendNotes(scanner, notesToSave);
+            return;
+        }
 
-        try {
-            Path path = Path.of(filePath);
-            List<Note> notes = notesToSave;
-            if (!overwrite.get() && Files.isRegularFile(path) && Files.size(path) > 0) {
-                Note[] existingNotes = JsonCollectionService.readFromFile(filePath);
-                notes = NoteList.generate(existingNotes.length + notesToSave.size(), index ->
-                        index < existingNotes.length ? existingNotes[index]
-                                : notesToSave.get(index - existingNotes.length));
+        Message.send("Введите путь к файлу или нажмите Enter для " + DEFAULT_FILE);
+        if (!scanner.hasNextLine()) {
+            Message.send("Сохранение отменено.");
+            return;
+        }
+        String input = scanner.nextLine().strip();
+        saveNotes(input.isEmpty() ? DEFAULT_FILE : input, notesToSave);
+    }
+
+    private void appendNotes(Scanner scanner, List<Note> notesToSave) {
+        while (true) {
+            Message.send("Введите путь к существующему JSON-файлу:");
+            if (!scanner.hasNextLine()) {
+                Message.send("Сохранение отменено.");
+                return;
+            }
+            String filePath = scanner.nextLine().strip();
+            if (filePath.isEmpty()) {
+                Message.send("Для добавления укажите путь к файлу.", MessageType.ERROR);
+                continue;
             }
 
-            saveNotes(filePath, notes);
+            try {
+                Path path = Path.of(filePath);
+                if (!Files.isRegularFile(path)) {
+                    Message.send("Ожидается существующий файл: " + filePath, MessageType.ERROR);
+                    continue;
+                }
+                Note[] existingNotes = JsonCollectionService.readFromFile(filePath);
+                NoteList notes = NoteList.generate(existingNotes.length + notesToSave.size(), index ->
+                        index < existingNotes.length ? existingNotes[index]
+                                : notesToSave.get(index - existingNotes.length));
+                JsonCollectionService.writeNotesToExistingFile(path, notes);
+                reportSaved(filePath);
+                return;
+            } catch (IOException | InvalidPathException e) {
+                Message.send("Ошибка сохранения: " + e.getMessage(), MessageType.ERROR);
+            }
+        }
+    }
+
+    private void saveNotes(String filePath, List<Note> notes) {
+        try {
+            JsonCollectionService.writeNotesToFile(filePath, notes);
+            reportSaved(filePath);
         } catch (IOException | InvalidPathException e) {
             Message.send("Ошибка сохранения: " + e.getMessage(), MessageType.ERROR);
         }
     }
 
-    private void saveNotes(String filePath, List<Note> notes) throws IOException {
-        JsonCollectionService.writeNotesToFile(filePath, notes);
+    private void reportSaved(String filePath) {
         Message.send("Ваш массив сохранен в файле: " + filePath);
     }
 

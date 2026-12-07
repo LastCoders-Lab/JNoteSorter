@@ -10,8 +10,10 @@ import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 public class JsonCollectionService {
@@ -52,6 +54,13 @@ public class JsonCollectionService {
 
     public static void writeNotesToFile(String filePath, List<Note> notes) throws IOException {
         writeJson(filePath, notes);
+    }
+
+    public static void writeNotesToExistingFile(Path file, List<Note> notes) throws IOException {
+        try (OutputStream output = Files.newOutputStream(file, StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+            mapper.writeValue(output, notes);
+        }
     }
 
     private static void writeJson(String filePath, Object notes) throws IOException {
