@@ -10,9 +10,13 @@ import xyz.lastcoderslab.jnotes.entity.Note;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 public class JsonCollectionService {
+    public static final String DEFAULT_FILE = "examples/json/result.json";
+
     private static final ObjectMapper mapper = new ObjectMapper()
             .addMixIn(Note.class, NoteJsonMixin.class)
             .addMixIn(Note.Builder.class, BuilderJsonMixin.class)
@@ -39,19 +43,24 @@ public class JsonCollectionService {
     }
 
     public static void writeToFile(String filePath, Note[] notes) {
-        writeJson(filePath, notes);
-    }
-
-    public static void writeNotesToFile(String filePath, List<Note> notes) {
-        writeJson(filePath, notes);
-    }
-
-    private static void writeJson(String filePath, Object notes) {
         try {
-            mapper.writeValue(new File(filePath), notes);
+            writeJson(filePath, notes);
         } catch (IOException e) {
             System.err.println("Ошибка записи JSON: " + e.getMessage());
         }
+    }
+
+    public static void writeNotesToFile(String filePath, List<Note> notes) throws IOException {
+        writeJson(filePath, notes);
+    }
+
+    private static void writeJson(String filePath, Object notes) throws IOException {
+        Path file = Path.of(filePath).toAbsolutePath();
+        Path parent = file.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        mapper.writeValue(file.toFile(), notes);
     }
 
     @JsonDeserialize(builder = Note.Builder.class)
