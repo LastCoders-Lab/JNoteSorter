@@ -27,13 +27,14 @@ public class DataManager {
     public Note[] createNotesArray(int size) {
         Faker faker = new Faker(new Locale("ru"));
         fillNotes(size, index -> {
+            int number = faker.number().numberBetween(0, 10_000);
             String title = faker.commerce().productName();
             title = title.substring(0, 1).toUpperCase() + title.substring(1);
             LocalDateTime date = faker.timeAndDate().past(30, TimeUnit.DAYS).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
             return Note.builder()
                     .title(title)
                     .date(date)
-                    .number(index)
+                    .number(number)
                     .build();
         });
         return notes.backingArray();

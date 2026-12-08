@@ -42,3 +42,4 @@ build/
 target/
 build/
 out
+dependency-reduced-pom.xml

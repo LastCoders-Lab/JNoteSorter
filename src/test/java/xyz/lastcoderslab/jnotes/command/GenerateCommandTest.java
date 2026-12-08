@@ -7,6 +7,7 @@ import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
 import xyz.lastcoderslab.jnotes.entity.NoteList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,7 +26,7 @@ class GenerateCommandTest extends ConsoleTestSupport {
         NoteList second = dataManager.getNotes();
         assertEquals(1, second.size());
         assertNotSame(first, second);
-        assertEquals(0, second.get(0).getNumber());
+        assertNotNull(second.get(0).getNumber());
         assertTrue(output().contains("[0] " + second.get(0)));
     }
 

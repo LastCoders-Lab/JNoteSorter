@@ -16,17 +16,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DataManagerTest extends ConsoleTestSupport {
     @Test
-    void generatesCompleteNotesNumberedFromZeroInTheSharedArray() {
+    void generatesCompleteNotesWithRandomNumbersInTheSharedArray() {
         Note[] generated = dataManager.createNotesArray(4);
 
         assertSame(dataManager, DataManager.getInstance());
         assertSame(generated, DataManager.getInstance().getData());
         assertSame(generated, dataManager.getNotes().backingArray());
         assertEquals(4, generated.length);
-        for (int i = 0; i < generated.length; i++) {
-            assertEquals(i, generated[i].getNumber());
-            assertFalse(generated[i].getTitle().isBlank());
-            assertNotNull(generated[i].getDate());
+        for (Note note : generated) {
+            assertNotNull(note.getNumber());
+            assertFalse(note.getTitle().isBlank());
+            assertNotNull(note.getDate());
         }
     }
 
