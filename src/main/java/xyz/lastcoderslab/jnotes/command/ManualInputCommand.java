@@ -43,7 +43,7 @@ public class ManualInputCommand implements ICommand {
     }
 
     private Note readNote(int index) {
-        Message.send("Введите данные для заметки #" + (index + 1));
+        Message.send(TextColor.GREEN.format("Введите данные для заметки #" + (index + 1)));
         return Note.builder()
                 .title(readTitle())
                 .number(readNumber())
@@ -53,7 +53,7 @@ public class ManualInputCommand implements ICommand {
 
     private int readSize() {
         while (true) {
-            Message.send("Введите количество заметок (от 1 до 10):");
+            Message.send(TextColor.YEllOW.format("Введите количество заметок (от 1 до 10):"));
             String input = scanner.nextLine().trim();
             if (input.matches("\\d+")) {
                 int size = Integer.parseInt(input);
@@ -69,7 +69,7 @@ public class ManualInputCommand implements ICommand {
 
     private String readTitle() {
         while (true) {
-            Message.send("Введите заголовок (непустая строка):");
+            Message.send(TextColor.YEllOW.format("Введите заголовок (непустая строка):"));
             String title = scanner.nextLine().trim();
             if (!title.isEmpty()) {
                 return title;
@@ -80,7 +80,7 @@ public class ManualInputCommand implements ICommand {
 
     private int readNumber() {
         while (true) {
-            Message.send("Введите номер (целое число):");
+            Message.send(TextColor.YEllOW.format("Введите номер (целое число):"));
             String input = scanner.nextLine().trim();
             if (input.matches("-?\\d+")) {
                 return Integer.parseInt(input);
@@ -91,8 +91,8 @@ public class ManualInputCommand implements ICommand {
 
     private LocalDateTime readDate() {
         while (true) {
-            Message.send("Введите дату и время в формате yyyy-MM-dd HH:mm:ss (секунды можно опустить). "
-                    + "Нажмите Enter на пустой строке, чтобы использовать текущие дату и время.");
+            Message.send(TextColor.YEllOW.format("Введите дату и время в формате yyyy-MM-dd HH:mm:ss (секунды можно опустить). "
+                    + "Нажмите Enter на пустой строке, чтобы использовать текущие дату и время."));
             String input = scanner.nextLine().trim();
             if (input.isBlank()) {
                 return LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
