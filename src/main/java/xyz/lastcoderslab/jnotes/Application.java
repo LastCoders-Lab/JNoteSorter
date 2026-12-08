@@ -1,11 +1,14 @@
 package xyz.lastcoderslab.jnotes;
 
+import org.jline.builtins.Completers.FilesCompleter;
 import org.jline.reader.Candidate;
 import org.jline.reader.EndOfFileException;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
 import org.jline.reader.ParsedLine;
+import org.jline.reader.Parser;
 import org.jline.reader.UserInterruptException;
+import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import xyz.lastcoderslab.jnotes.command.*;
@@ -16,20 +19,34 @@ import xyz.lastcoderslab.jnotes.tools.MessageType;
 import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
-import java.util.Arrays;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Scanner;
 import java.util.function.Supplier;
 
 public class Application {
-    private boolean completingCommand;
+    private InputMode inputMode = InputMode.COMMAND;
+    private final FilesCompleter files = new FilesCompleter(Path.of("").toAbsolutePath());
+    private final DefaultParser parser = new DefaultParser() {
+        @Override
+        public boolean isDelimiterChar(CharSequence buffer, int position) {
+            return inputMode == InputMode.COMMAND && super.isDelimiterChar(buffer, position);
+        }
+    }.escapeChars(null);
+
     Map<String, ICommand> commands = new LinkedHashMap<>();
+
+    private enum InputMode {
+        COMMAND, PLAIN, CONFIRM_SAVE, SAVE_ACTION, SAVE_PATH
+    }
 
     public void run() {
         if (System.console() != null && runWithTerminal()) {
@@ -50,6 +67,7 @@ public class Application {
         try (terminal) {
             LineReader reader = LineReaderBuilder.builder()
                     .terminal(terminal)
+                    .parser(parser)
                     .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
                     .completer(this::completeCommand)
                     .build();
@@ -69,7 +87,11 @@ public class Application {
     }
 
     private void completeCommand(LineReader reader, ParsedLine line, List<Candidate> candidates) {
-        if (!completingCommand) {
+        if (inputMode == InputMode.SAVE_PATH) {
+            completePath(reader, line, candidates);
+            return;
+        }
+        if (inputMode != InputMode.COMMAND) {
             return;
         }
         int position = line.wordIndex();
@@ -92,18 +114,42 @@ public class Application {
                     candidates.add(new Candidate("even"));
                 }
             }
+            case "/load" -> {
+                boolean pathPosition = position == 1 || position == 2 && isCountArgument(words.get(1));
+                if (pathPosition && !isCountArgument(line.word())) {
+                    completePath(reader, line, candidates);
+                }
+            }
             case "/save" -> {
-                if (!words.subList(1, position).contains("add")) {
+                List<String> previousArguments = words.subList(1, position);
+                if (!previousArguments.contains("add")) {
                     candidates.add(new Candidate("add"));
+                }
+                if (previousArguments.stream().allMatch("add"::equals)) {
+                    completePath(reader, line, candidates);
                 }
             }
         }
     }
 
+    private static boolean isCountArgument(String word) {
+        return word.matches("[+-]?\\d+");
+    }
+
+    private void completePath(LineReader reader, ParsedLine line, List<Candidate> candidates) {
+        String prefix = line.word().substring(0, line.wordCursor());
+        if (File.separatorChar == '\\' && prefix.lastIndexOf('\\') > prefix.lastIndexOf('/')) {
+            reader.unsetOpt(LineReader.Option.USE_FORWARD_SLASH);
+        } else {
+            reader.setOpt(LineReader.Option.USE_FORWARD_SLASH);
+        }
+        files.complete(reader, line, candidates);
+    }
+
     private void runSession(Supplier<String> readLine) {
         InputStream originalInput = System.in;
         try {
-            System.setIn(new LineInputStream(readLine));
+            System.setIn(new LineInputStream(() -> readDialogueLine(readLine)));
             registerCommands();
             System.out.println(TextColor.ORANGE.format("""
                     |~~~~~~~~~~~~~~~~~~~~~~~|
@@ -114,6 +160,19 @@ public class Application {
         } finally {
             System.setIn(originalInput);
         }
+    }
+
+    private String readDialogueLine(Supplier<String> readLine) {
+        String line = readLine.get();
+        if (line != null && (inputMode == InputMode.CONFIRM_SAVE || inputMode == InputMode.SAVE_ACTION)) {
+            switch (line.trim().toLowerCase(Locale.ROOT)) {
+                case "y", "yes" -> inputMode = inputMode == InputMode.CONFIRM_SAVE
+                        ? InputMode.SAVE_ACTION : InputMode.SAVE_PATH;
+                case "n", "no" -> inputMode = inputMode == InputMode.CONFIRM_SAVE
+                        ? InputMode.PLAIN : InputMode.SAVE_PATH;
+            }
+        }
+        return line;
     }
 
     private void registerCommands() {
@@ -133,29 +192,26 @@ public class Application {
     private void dialog(Supplier<String> readLine) {
         System.out.println(help());
         while (true) {
-            String line;
-            completingCommand = true;
-            try {
-                line = readLine.get();
-            } finally {
-                completingCommand = false;
-            }
+            inputMode = InputMode.COMMAND;
+            String line = readLine.get();
             if (line == null) {
                 return;
             }
-            String[] fields = line.split(" ");
-            if (fields.length == 0 || !fields[0].startsWith("/")) {
+            line = line.stripTrailing();
+            List<String> words = parser.parse(line, line.length(), Parser.ParseContext.ACCEPT_LINE).words();
+            if (words.isEmpty() || !words.getFirst().startsWith("/")) {
                 Message.send("Неверный формат команды", MessageType.ERROR);
                 continue;
             }
 
-            String name = fields[0];
+            String name = words.getFirst();
             ICommand command = commands.get(name);
             if (command == null) {
                 Message.send("Неизвесная команда", MessageType.ERROR);
                 continue;
             }
-            command.execute(Arrays.copyOfRange(fields, 1, fields.length));
+            inputMode = name.equals("/sort") || name.equals("/count") ? InputMode.CONFIRM_SAVE : InputMode.PLAIN;
+            command.execute(words.subList(1, words.size()).toArray(String[]::new));
             if (name.equals("/exit")) {
                 return;
             }

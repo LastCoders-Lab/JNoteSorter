@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.manager.JsonCollectionService;
@@ -16,6 +17,7 @@ import static xyz.lastcoderslab.jnotes.manager.JsonCollectionService.DEFAULT_FIL
 
 public class LoadCommand implements ICommand {
     private static final String ARGUMENTS = " [путь] [количество]";
+    private static final Pattern INTEGER_ARGUMENT = Pattern.compile("[+-]?\\d+");
 
     @Override
     public String getName() {
@@ -34,7 +36,24 @@ public class LoadCommand implements ICommand {
             return;
         }
 
-        String pathString = args.length == 0 ? DEFAULT_FILE : args[0];
+        String path = null;
+        String count = null;
+        for (String arg : args) {
+            if (INTEGER_ARGUMENT.matcher(arg).matches()) {
+                if (count != null) {
+                    Message.send("Количество заметок указывается один раз", MessageType.ERROR);
+                    return;
+                }
+                count = arg;
+            } else if (path == null) {
+                path = arg;
+            } else {
+                Message.send("Количество заметок должно быть целым числом", MessageType.ERROR);
+                return;
+            }
+        }
+
+        String pathString = path == null ? DEFAULT_FILE : path;
         try {
             if (!Files.isRegularFile(Path.of(pathString))) {
                 Message.send("Некорректный путь: ожидается существующий файл " + pathString,
@@ -42,7 +61,7 @@ public class LoadCommand implements ICommand {
                 return;
             }
             Note[] notes = JsonCollectionService.readFromFile(pathString);
-            int size = args.length == 2 ? Integer.parseInt(args[1]) : notes.length;
+            int size = count == null ? notes.length : Integer.parseInt(count);
             if (size < 0 || size > notes.length) {
                 Message.send("Количество заметок должно быть от 0 до " + notes.length, MessageType.ERROR);
                 return;
@@ -65,7 +84,7 @@ public class LoadCommand implements ICommand {
     public String help() {
         String help = TextColor.BOLD + "" + TextColor.YEllOW + getName() + TextColor.RESET +
                 TextColor.BLUE + ARGUMENTS + TextColor.RESET + " - " + getDescription()
-                + " (по умолчанию " + DEFAULT_FILE + ")";
+                + " (файл по умолчанию " + DEFAULT_FILE + ", порядок аргументов любой)";
         return help;
     }
 }

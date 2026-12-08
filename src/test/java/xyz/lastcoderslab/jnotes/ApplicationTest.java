@@ -1,12 +1,19 @@
 package xyz.lastcoderslab.jnotes;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import xyz.lastcoderslab.jnotes.entity.Note;
+import xyz.lastcoderslab.jnotes.manager.JsonCollectionService;
 import xyz.lastcoderslab.jnotes.tools.TextColor;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
 import java.nio.charset.Charset;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +53,20 @@ class ApplicationTest extends ConsoleTestSupport {
         int exit = text.indexOf(TextColor.BOLD.format("Bye!"));
         assertTrue(firstHelp >= 0 && firstHelp < generated && generated < repeatedHelp && repeatedHelp < exit);
         assertEquals(text.substring(firstHelp, generated), text.substring(repeatedHelp, exit));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"", "'"})
+    void loadsAQuotedPathWithSpacesAndASeparateCount(String quote, @TempDir Path directory) throws IOException {
+        Note first = note("Первая", 1);
+        Path file = directory.resolve("notes archive.json");
+        JsonCollectionService.writeNotesToFile(file.toString(), List.of(first, note("Вторая", 2)));
+        enterLines("/load " + quote + file + quote + " 1", "/exit");
+
+        Main.main(new String[0]);
+
+        assertEquals(List.of(first), dataManager.getNotes());
+        assertTrue(output().contains("Bye!"));
     }
 
     @Test
