@@ -207,7 +207,7 @@ public class Application {
             String name = words.getFirst();
             ICommand command = commands.get(name);
             if (command == null) {
-                Message.send("Неизвесная команда", MessageType.ERROR);
+                Message.send("Неизвестная команда", MessageType.ERROR);
                 continue;
             }
             inputMode = name.equals("/sort") || name.equals("/count") ? InputMode.CONFIRM_SAVE : InputMode.PLAIN;
