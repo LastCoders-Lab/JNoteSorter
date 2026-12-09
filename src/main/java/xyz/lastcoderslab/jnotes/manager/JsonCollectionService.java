@@ -17,7 +17,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 public class JsonCollectionService {
-    public static final String DEFAULT_FILE = "examples/json/result.json";
+    public static final String DEFAULT_FILE = "files/result.json";
 
     private static final ObjectMapper mapper = new ObjectMapper()
             .addMixIn(Note.class, NoteJsonMixin.class)

@@ -191,7 +191,7 @@ class SaveCommandTest extends ConsoleTestSupport {
         assertFalse(Files.exists(missing.getParent()));
         assertEquals("{}", Files.readString(invalid));
         assertEquals(4, output().lines()
-                .filter(line -> line.contains("нажмите Enter для examples/json/result.json"))
+                .filter(line -> line.contains("нажмите Enter для files/result.json"))
                 .count());
         assertTrue(output().contains("Ожидается существующий файл: " + missing));
         assertArrayEquals(new Note[]{saved, match, match}, JsonCollectionService.readFromFile(target.toString()));
