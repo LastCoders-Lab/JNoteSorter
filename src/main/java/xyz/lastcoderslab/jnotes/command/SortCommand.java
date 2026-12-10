@@ -15,10 +15,12 @@ import java.util.Map;
 import java.util.Set;
 
 public class SortCommand implements ICommand {
+    public static final String DESCENDING_MODE = "desc";
     private static final String DEFAULT_ALGORITHM = "merge";
     private static final String ALGORITHMS = String.join("|", SortStrategies.available().keySet());
     private static final String EVEN_MODE = "even";
-    private static final String USAGE = " [" + ALGORITHMS + "] [title|number|date]... [" + EVEN_MODE + "]";
+    private static final String USAGE = " [" + ALGORITHMS + "] [title|number|date]... [" + EVEN_MODE + "] ["
+            + DESCENDING_MODE + "]";
     private static final Map<String, Comparator<Note>> FIELD_ORDERS = Map.of(
             "title", Comparator.comparing(Note::getTitle),
             "number", Comparator.comparingInt(Note::getNumber),
@@ -48,11 +50,16 @@ public class SortCommand implements ICommand {
         }
 
         boolean evenOnly = false;
+        boolean descending = false;
         Comparator<Note> order = null;
         for (int index = firstOption; index < args.length; index++) {
             String argument = args[index];
             if (!evenOnly && EVEN_MODE.equals(argument)) {
                 evenOnly = true;
+                continue;
+            }
+            if (!descending && DESCENDING_MODE.equals(argument)) {
+                descending = true;
                 continue;
             }
 
@@ -73,12 +80,17 @@ public class SortCommand implements ICommand {
             return;
         }
 
-        if (evenOnly && order == null) {
-            EvenNumberSorter.sort(notes, strategy);
-        } else if (evenOnly) {
+        if (order == null) {
+            order = evenOnly ? FIELD_ORDERS.get("number") : Comparator.naturalOrder();
+        }
+        if (descending) {
+            order = order.reversed();
+        }
+
+        if (evenOnly) {
             EvenNumberSorter.sort(notes, strategy, order);
         } else {
-            strategy.sort(notes, order == null ? Comparator.naturalOrder() : order);
+            strategy.sort(notes, order);
         }
         Message.send("Отсортированные заметки:");
         Message.send(dataManager.dataToPrint());
@@ -93,6 +105,7 @@ public class SortCommand implements ICommand {
                 + " (title — заголовок, number — номер, date — дата)"
                 + System.lineSeparator() + "    Без алгоритма используется " + DEFAULT_ALGORITHM
                 + ". Без полей — заголовок, номер, дата."
+                + " " + DESCENDING_MODE + " — по убыванию, по умолчанию — по возрастанию."
                 + System.lineSeparator() + "    even (доп. задание 1) — сортирует только заметки с чётным номером."
                 + " Без полей — по номеру.";
     }
