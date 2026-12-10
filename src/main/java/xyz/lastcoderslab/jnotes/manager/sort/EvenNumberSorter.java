@@ -17,6 +17,10 @@ public final class EvenNumberSorter {
     }
 
     public static void sort(List<Note> notes, SortStrategy strategy) {
+        sort(notes, strategy, BY_NUMBER);
+    }
+
+    public static void sort(List<Note> notes, SortStrategy strategy, Comparator<Note> order) {
         int size = notes.size();
         int evenCount = 0;
         for (int index = 0; index < size; index++) {
@@ -38,8 +42,7 @@ public final class EvenNumberSorter {
             }
         }
 
-        strategy.sort(evenNotes, BY_NUMBER);
-
+        strategy.sort(evenNotes, order);
 
         position = 0;
         for (int index = 0; index < size; index++) {

@@ -3,6 +3,7 @@ package xyz.lastcoderslab.jnotes.command;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.ConsoleTestSupport;
@@ -26,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static xyz.lastcoderslab.jnotes.manager.JsonCollectionService.DEFAULT_FILE;
 
 class SaveCommandTest extends ConsoleTestSupport {
     @TempDir
@@ -73,8 +73,13 @@ class SaveCommandTest extends ConsoleTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/save", "/sort", "/count"})
-    void createsDefaultFileAndAppendsOnTheNextSave(String command) throws IOException, InterruptedException {
+    @CsvSource({
+            "/save, add", "/sort, add", "/count, add",
+            "/save, overwrite", "/sort, overwrite", "/count, overwrite",
+            "/save, absolute"
+    })
+    void createsDefaultFileAndWritesInTheRequestedMode(String command, String mode)
+            throws IOException, InterruptedException {
         String executable = File.separatorChar == '\\' ? "java.exe" : "java";
         Path java = Path.of(System.getProperty("java.home"), "bin", executable);
         String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
@@ -83,7 +88,7 @@ class SaveCommandTest extends ConsoleTestSupport {
         // отдельная JVM запускается во временной папке
         Process process = new ProcessBuilder(java.toString(), "-Dstdout.encoding=UTF-8",
                 "-Dstderr.encoding=UTF-8", "-cp", classpath,
-                DefaultFileScenario.class.getName(), command)
+                DefaultFileScenario.class.getName(), command, mode)
                 .directory(directory.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(log.toFile())
@@ -97,18 +102,24 @@ class SaveCommandTest extends ConsoleTestSupport {
             }
         }
 
-        assertArrayEquals(new Note[]{note("План", 7), note("План", 8)},
-                JsonCollectionService.readFromFile(directory.resolve(DEFAULT_FILE).toString()));
+        Note[] expected = mode.equals("overwrite") ? new Note[]{note("План", 8)}
+                : new Note[]{note("План", 7), note("План", 8)};
+        assertArrayEquals(expected,
+                JsonCollectionService.readFromFile(directory.resolve("files/result.json").toString()));
     }
 
     public static final class DefaultFileScenario {
         public static void main(String[] args) {
             DataManager dataManager = DataManager.getInstance();
+            boolean overwrite = args[1].equals("overwrite");
+            String path = args[1].equals("absolute") ? Path.of("files/result.json").toAbsolutePath().toString() : "";
+            String confirmation = overwrite ? "y\ny\n" : "y\nn\n";
+            String[] saveArguments = overwrite ? new String[0] : new String[]{"add", path};
             for (int number : new int[]{7, 8}) {
                 dataManager.setData(new Note[]{note("План", number)});
-                System.setIn(new ByteArrayInputStream("y\nn\n\n".getBytes(StandardCharsets.UTF_8)));
+                System.setIn(new ByteArrayInputStream((confirmation + path + "\n").getBytes(StandardCharsets.UTF_8)));
                 switch (args[0]) {
-                    case "/save" -> new SaveCommand().execute(new String[]{"add"});
+                    case "/save" -> new SaveCommand().execute(saveArguments);
                     case "/sort" -> new SortCommand().execute(new String[]{"merge"});
                     case "/count" -> new CountCommand(dataManager).execute(new String[]{"0"});
                     default -> throw new IllegalArgumentException(args[0]);
