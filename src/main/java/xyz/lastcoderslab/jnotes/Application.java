@@ -116,6 +116,9 @@ public class Application {
                 if (!previousArguments.contains("even")) {
                     candidates.add(new Candidate("even"));
                 }
+                if (!previousArguments.contains(SortCommand.DESCENDING_MODE)) {
+                    candidates.add(new Candidate(SortCommand.DESCENDING_MODE));
+                }
             }
             case "/benchmark" -> {
                 if (position == 1) {

@@ -40,8 +40,9 @@ class SortCommandTest extends ConsoleTestSupport {
         assertTrue(output().contains("[2] " + last));
     }
 
-    @Test
-    void sortsByNaturalOrderWithoutArguments() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void sortsByNaturalOrderWhenNoFieldsAreSpecified(boolean descending) {
         Note last = note("Банк", 1, 1);
         Note laterNumber = note("Архив", 8, 1);
         Note laterDate = note("Архив", 2, 3);
@@ -49,9 +50,11 @@ class SortCommandTest extends ConsoleTestSupport {
         dataManager.setData(new Note[]{last, laterNumber, laterDate, first});
         input("n\n");
 
-        command.execute(new String[0]);
+        command.execute(descending ? new String[]{"desc"} : new String[0]);
 
-        assertEquals(List.of(first, laterDate, laterNumber, last), dataManager.getNotes());
+        List<Note> expected = descending ? List.of(last, laterNumber, laterDate, first)
+                : List.of(first, laterDate, laterNumber, last);
+        assertEquals(expected, dataManager.getNotes());
     }
 
     @ParameterizedTest
@@ -67,8 +70,8 @@ class SortCommandTest extends ConsoleTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"merge", "quick", "heap"})
-    void breaksTiesUsingFieldsInTheRequestedOrder(String algorithm) {
+    @CsvSource({"merge, false", "quick, false", "heap, false", "merge, true", "quick, true", "heap, true"})
+    void breaksTiesUsingFieldsInTheRequestedOrder(String algorithm, boolean descending) {
         Note first = note("Архив", 2, 1);
         Note second = note("Банк", 2, 1);
         Note third = note("Аптека", 4, 1);
@@ -76,9 +79,11 @@ class SortCommandTest extends ConsoleTestSupport {
         dataManager.setData(new Note[]{third, last, second, first});
         input("n\n");
 
-        command.execute(new String[]{algorithm, "date", "number", "title"});
+        command.execute(descending ? new String[]{algorithm, "date", "number", "title", "desc"}
+                : new String[]{algorithm, "date", "number", "title"});
 
-        assertEquals(List.of(first, second, third, last), dataManager.getNotes());
+        List<Note> expected = descending ? List.of(last, third, second, first) : List.of(first, second, third, last);
+        assertEquals(expected, dataManager.getNotes());
     }
 
     // чётные номера меняются местами даже при обратном порядке заголовков
@@ -100,22 +105,38 @@ class SortCommandTest extends ConsoleTestSupport {
         assertTrue(output().contains("[0] " + two));
     }
 
-    @Test
-    void sortsEvenNotesByAnExplicitFieldAndKeepsTheOddNoteInPlace() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void sortsEvenNotesByAnExplicitFieldAndKeepsTheOddNoteInPlace(boolean descending) {
         Note two = note("Январь", 2, 3);
         Note odd = note("Банк", 5, 2);
         Note eight = note("Архив", 8, 1);
-        dataManager.setData(new Note[]{two, odd, eight});
+        dataManager.setData(descending ? new Note[]{eight, odd, two} : new Note[]{two, odd, eight});
         input("n\n");
 
-        command.execute(new String[]{"heap", "even", "date"});
+        command.execute(descending ? new String[]{"heap", "even", "desc", "date"}
+                : new String[]{"heap", "even", "date"});
 
-        assertEquals(List.of(eight, odd, two), dataManager.getNotes());
+        List<Note> expected = descending ? List.of(two, odd, eight) : List.of(eight, odd, two);
+        assertEquals(expected, dataManager.getNotes());
         assertSame(odd, dataManager.getNotes().get(1));
     }
 
+    @Test
+    void sortsByDescendingEvenNumbersWithoutAnExplicitField() {
+        Note two = note("Январь", 2);
+        Note odd = note("Банк", 5);
+        Note eight = note("Архив", 8);
+        dataManager.setData(new Note[]{two, odd, eight});
+        input("n\n");
+
+        command.execute(new String[]{"even", "desc"});
+
+        assertEquals(List.of(eight, odd, two), dataManager.getNotes());
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"heap odd", "quick even extra", "merge even even"})
+    @ValueSource(strings = {"heap odd", "quick even extra", "merge even even", "merge desc desc"})
     void showsUsageForInvalidArguments(String arguments) {
         Note[] notes = {note("Январь", 8), note("Архив", 2)};
         dataManager.setData(notes.clone());

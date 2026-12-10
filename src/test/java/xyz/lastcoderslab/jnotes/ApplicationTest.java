@@ -63,17 +63,19 @@ class ApplicationTest extends ConsoleTestSupport {
         assertTrue(firstHelp >= 0 && firstHelp < generated && generated < repeatedHelp && repeatedHelp < exit);
         String help = text.substring(repeatedHelp, exit);
         assertEquals(text.substring(firstHelp, generated), help);
-        assertTrue(help.contains("[merge|quick|heap] [title|number|date]... [even]"));
+        assertTrue(help.contains("[merge|quick|heap] [title|number|date]... [even] [desc]"));
         assertTrue(help.contains("Без алгоритма используется merge. Без полей — заголовок, номер, дата."));
+        assertTrue(help.contains("desc — по убыванию, по умолчанию — по возрастанию."));
         assertTrue(help.contains("even (доп. задание 1) — сортирует только заметки с чётным номером."));
         assertFalse(help.contains("/sort heap number date"));
     }
 
     @ParameterizedTest
     @CsvSource({
-            "'/sort ', 'merge quick heap title number date even'",
-            "'/sort heap number ', 'title date even'",
-            "'/sort even date ', 'title number'"
+            "'/sort ', 'merge quick heap title number date even desc'",
+            "'/sort heap number ', 'title date even desc'",
+            "'/sort even date ', 'title number desc'",
+            "'/sort desc number ', 'title date even'"
     })
     void suggestsSortArgumentsForTheCurrentPosition(String command, String expected) {
         ParsedLine line = new DefaultParser().parse(command, command.length(), Parser.ParseContext.COMPLETE);
