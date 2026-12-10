@@ -1,8 +1,13 @@
 package xyz.lastcoderslab.jnotes;
 
+import org.jline.reader.Candidate;
+import org.jline.reader.ParsedLine;
+import org.jline.reader.Parser;
+import org.jline.reader.impl.DefaultParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import xyz.lastcoderslab.jnotes.entity.Note;
 import xyz.lastcoderslab.jnotes.manager.JsonCollectionService;
@@ -14,11 +19,15 @@ import java.io.InputStream;
 import java.io.SequenceInputStream;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ApplicationTest extends ConsoleTestSupport {
@@ -52,7 +61,28 @@ class ApplicationTest extends ConsoleTestSupport {
         int repeatedHelp = text.lastIndexOf(heading);
         int exit = text.indexOf(TextColor.BOLD.format("Bye!"));
         assertTrue(firstHelp >= 0 && firstHelp < generated && generated < repeatedHelp && repeatedHelp < exit);
-        assertEquals(text.substring(firstHelp, generated), text.substring(repeatedHelp, exit));
+        String help = text.substring(repeatedHelp, exit);
+        assertEquals(text.substring(firstHelp, generated), help);
+        assertTrue(help.contains("[merge|quick|heap] [title|number|date]... [even]"));
+        assertTrue(help.contains("Без алгоритма используется merge. Без полей — заголовок, номер, дата."));
+        assertTrue(help.contains("even (доп. задание 1) — сортирует только заметки с чётным номером."));
+        assertFalse(help.contains("/sort heap number date"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'/sort ', 'merge quick heap title number date even'",
+            "'/sort heap number ', 'title date even'",
+            "'/sort even date ', 'title number'"
+    })
+    void suggestsSortArgumentsForTheCurrentPosition(String command, String expected) {
+        ParsedLine line = new DefaultParser().parse(command, command.length(), Parser.ParseContext.COMPLETE);
+        List<Candidate> candidates = new ArrayList<>();
+
+        new Application().completeCommand(null, line, candidates);
+
+        assertEquals(Set.of(expected.split(" ")),
+                candidates.stream().map(Candidate::value).collect(Collectors.toSet()));
     }
 
     @ParameterizedTest
@@ -87,6 +117,29 @@ class ApplicationTest extends ConsoleTestSupport {
         assertTrue(text.contains("Bye!"));
         assertEquals(List.of(note("Two", 2), note("Odd", 5), note("Two", 2), note("Eight", 8)),
                 dataManager.getNotes());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'/sort heap number', false", "'/count 0', true"})
+    void handlesTheNextCommandWhileWaitingForASaveAnswer(String initialCommand, boolean confirmSave) {
+        dataManager.setData(new Note[]{note("План", 2)});
+        List<String> lines = new ArrayList<>();
+        lines.add(initialCommand);
+        if (confirmSave) {
+            lines.add("y");
+        }
+        lines.addAll(List.of("/sort heap numder", "/sort heap number", "n", "/exit"));
+        enterLines(lines.toArray(String[]::new));
+
+        Main.main(new String[0]);
+
+        String text = output();
+        int cancelled = text.indexOf("Сохранение отменено.");
+        int typo = text.indexOf("Неизвестный аргумент сортировки «numder»");
+        int sorted = text.lastIndexOf("Отсортированные заметки:");
+        assertTrue(cancelled >= 0 && cancelled < typo && typo < sorted, text);
+        assertFalse(text.contains("Некорректный ввод. Введите y (yes) или n (no)."), text);
+        assertTrue(text.contains("Bye!"), text);
     }
 
     // в интерактивной консоли каждое нажатие Enter передаёт очередную строку

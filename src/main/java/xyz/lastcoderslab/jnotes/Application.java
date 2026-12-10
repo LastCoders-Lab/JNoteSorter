@@ -34,6 +34,7 @@ import java.util.function.Supplier;
 
 public class Application {
     private InputMode inputMode = InputMode.COMMAND;
+    private String pendingCommand;
     private final FilesCompleter files = new FilesCompleter(Path.of("").toAbsolutePath());
     private final DefaultParser parser = new DefaultParser() {
         @Override
@@ -86,7 +87,7 @@ public class Application {
         return true;
     }
 
-    private void completeCommand(LineReader reader, ParsedLine line, List<Candidate> candidates) {
+    void completeCommand(LineReader reader, ParsedLine line, List<Candidate> candidates) {
         if (inputMode == InputMode.SAVE_PATH) {
             completePath(reader, line, candidates);
             return;
@@ -105,7 +106,14 @@ public class Application {
             case "/sort" -> {
                 if (position == 1) {
                     SortStrategies.available().keySet().forEach(name -> candidates.add(new Candidate(name)));
-                } else if (position == 2 && SortStrategies.available().containsKey(words.get(1))) {
+                }
+                List<String> previousArguments = words.subList(1, position);
+                for (String field : SortCommand.availableFields()) {
+                    if (!previousArguments.contains(field)) {
+                        candidates.add(new Candidate(field));
+                    }
+                }
+                if (!previousArguments.contains("even")) {
                     candidates.add(new Candidate("even"));
                 }
             }
@@ -165,7 +173,12 @@ public class Application {
     private String readDialogueLine(Supplier<String> readLine) {
         String line = readLine.get();
         if (line != null && (inputMode == InputMode.CONFIRM_SAVE || inputMode == InputMode.SAVE_ACTION)) {
-            switch (line.trim().toLowerCase(Locale.ROOT)) {
+            String answer = line.strip();
+            if (answer.startsWith("/")) {
+                pendingCommand = answer;
+                return null;
+            }
+            switch (answer.toLowerCase(Locale.ROOT)) {
                 case "y", "yes" -> inputMode = inputMode == InputMode.CONFIRM_SAVE
                         ? InputMode.SAVE_ACTION : InputMode.SAVE_PATH;
                 case "n", "no" -> inputMode = inputMode == InputMode.CONFIRM_SAVE
@@ -193,7 +206,11 @@ public class Application {
         System.out.println(help());
         while (true) {
             inputMode = InputMode.COMMAND;
-            String line = readLine.get();
+            String line = pendingCommand;
+            pendingCommand = null;
+            if (line == null) {
+                line = readLine.get();
+            }
             if (line == null) {
                 return;
             }

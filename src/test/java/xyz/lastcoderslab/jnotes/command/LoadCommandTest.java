@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static xyz.lastcoderslab.jnotes.manager.JsonCollectionService.DEFAULT_FILE;
 
 class LoadCommandTest extends ConsoleTestSupport {
     private static final String VALID_NOTE = """
@@ -61,9 +60,10 @@ class LoadCommandTest extends ConsoleTestSupport {
         assertEquals(List.of(expectedNote()), dataManager.getNotes());
     }
 
-    @Test
-    void loadsFiveNotesFromTheDefaultFileWhenOnlyCountIsGiven() throws IOException, InterruptedException {
-        Path file = directory.resolve(DEFAULT_FILE);
+    @ParameterizedTest
+    @ValueSource(strings = {"/load", "/load 5"})
+    void loadsFromTheDefaultFileWithoutAnExplicitPath(String command) throws IOException, InterruptedException {
+        Path file = directory.resolve("files/result.json");
         Files.createDirectories(file.getParent());
         String firstFive = String.join(",", Collections.nCopies(5, VALID_NOTE));
         Files.writeString(file, "[" + firstFive + "," + VALID_NOTE.replace("План", "Архив") + "]");
@@ -81,14 +81,14 @@ class LoadCommandTest extends ConsoleTestSupport {
 
         try {
             try (var input = process.getOutputStream()) {
-                input.write("/load 5\n/exit\n".getBytes(StandardCharsets.UTF_8));
+                input.write((command + "\n/exit\n").getBytes(StandardCharsets.UTF_8));
             }
             assertTrue(process.waitFor(15, TimeUnit.SECONDS), "Терминал должен завершиться после /exit");
             String output = Files.readString(log);
             assertEquals(0, process.exitValue(), output);
             String expected = expectedNote().toString();
             assertEquals(5, output.lines().filter(line -> line.contains(expected)).count(), output);
-            assertFalse(output.contains("Архив"), output);
+            assertEquals(command.equals("/load"), output.contains("Архив"), output);
         } finally {
             if (process.isAlive()) {
                 process.destroyForcibly();

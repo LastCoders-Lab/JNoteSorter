@@ -119,7 +119,8 @@ public class SaveCommand implements ICommand {
                 notes = NoteList.generate(existingNotes.length + notesToSave.size(), index ->
                         index < existingNotes.length ? existingNotes[index]
                                 : notesToSave.get(index - existingNotes.length));
-            } else if (Path.of(DEFAULT_FILE).equals(path.normalize()) && Files.notExists(path)) {
+            } else if (path.toAbsolutePath().normalize().equals(Path.of(DEFAULT_FILE).toAbsolutePath())
+                    && Files.notExists(path)) {
                 Files.createDirectories(path.toAbsolutePath().getParent());
                 Files.createFile(path);
             } else {

@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DataManagerTest extends ConsoleTestSupport {
     @Test
@@ -25,6 +26,7 @@ class DataManagerTest extends ConsoleTestSupport {
         assertEquals(4, generated.length);
         for (Note note : generated) {
             assertNotNull(note.getNumber());
+            assertTrue(note.getNumber() >= 0 && note.getNumber() < generated.length);
             assertFalse(note.getTitle().isBlank());
             assertNotNull(note.getDate());
         }
